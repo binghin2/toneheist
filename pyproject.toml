@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "toneheist"
+version = "0.0.1"
+description = "Estimate the amp + effect chain behind a recorded guitar tone and play it live."
+readme = "README.md"
+requires-python = ">=3.10,<3.11"
+# Heavy dependencies (torch, st-ito, demucs, NAM) are pinned in environment.yml.
+dependencies = []
+
+[tool.setuptools.packages.find]
+include = ["toneheist*"]

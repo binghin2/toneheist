@@ -44,18 +44,58 @@ my guitar → audio interface → DAW
  → switch presets A/B/C with a hotkey or footswitch
 ```
 
+### Where each part runs
+
+| Stage | Where | Why |
+|---|---|---|
+| Offline analysis (separation, search, optimization) | Linux / WSL2 + GPU | Python stack, `pedalboard` hosts Linux VST3s |
+| Real-time playing | Windows (or macOS) DAW | WSL2 cannot drive an audio interface at low latency |
+
+The `vst` effect chain uses free plugins with both Linux and Windows builds (ZamEQ2, Flying Delay, TAL-Reverb-4), so a preset found in WSL loads with identical parameters in the DAW.
+
 ## Requirements
 
 - A guitar and an audio interface (no amp or pedals needed)
-- Python ≥ 3.9
+- Python **3.10** (pinned, see below)
 - A DI recording of **the same riff** as the reference (the style embedding is not fully content-invariant)
 
-Planned dependencies: `yt-dlp`, `demucs`, `neural-amp-modeler`, `pedalboard`, `st-ito`, `torch`, `torchaudio`
+## Setup
+
+```bash
+conda env create -f environment.yml
+conda activate toneheist
+
+# AFx-Rep weights (~1.2 GB) and ST-ITO's Linux VST3 bundle (~370 MB), not committed
+mkdir -p checkpoints/afx-rep
+wget -O checkpoints/afx-rep/afx-rep.ckpt https://huggingface.co/csteinmetz1/afx-rep/resolve/main/afx-rep.ckpt
+wget -O checkpoints/afx-rep/config.yaml  https://huggingface.co/csteinmetz1/afx-rep/resolve/main/config.yaml
+wget https://huggingface.co/csteinmetz1/afx-rep/resolve/main/plugins.tar && tar -xf plugins.tar && rm plugins.tar
+
+python scripts/check_env.py \
+  --afx-rep checkpoints/afx-rep/afx-rep.ckpt \
+  --plugin-dir plugins/valid \
+  --nam path/to/any_capture.nam
+```
+
+Notes:
+- `torch`/`torchaudio` are pinned to 2.5.1: st-ito loads audio with `torchaudio.load(backend="soundfile")`, which newer torchaudio routes through `torchcodec` and breaks.
+- `st_ito.utils` imports `laion_clap`, which parses `sys.argv` at import time. Import it through `toneheist._compat.import_st_ito_utils()`.
+
+## Layout
+
+```
+toneheist/
+  chain.py    # post-amp effect chains: "basic" (pure Python) and "vst"
+  embed.py    # AFx-Rep loading, embeddings, distance
+scripts/
+  check_env.py
+```
 
 ## Roadmap
 
 - [ ] **v0.1: one riff, one tone, end to end**
-  - [ ] Environment setup, verify st-ito plugins load via `pedalboard`
+  - [ ] Environment setup, verify st-ito plugins load via `pedalboard` (`scripts/check_env.py`)
+  - [ ] Synthetic benchmark with known ground truth: render a DI through a known capture + chain, mix with backing, re-separate, then measure capture top-k accuracy, parameter error and embedding / mel distance per stage
   - [ ] Video → separated guitar clip
   - [ ] Outer loop: rank NAM captures by AFx-Rep distance
   - [ ] Inner loop: ST-ITO on EQ / delay / reverb with the top capture
@@ -73,6 +113,37 @@ Planned dependencies: `yt-dlp`, `demucs`, `neural-amp-modeler`, `pedalboard`, `s
 - **Distorted guitars separate poorly with Demucs**, so the reference itself is noisy.
 - **ST-ITO's default chain has no amp or distortion stage.** That is why the amp is chosen from NAM captures instead.
 - **The search is compute-heavy.** Population-based optimization renders audio thousands of times.
+
+## Related work
+
+ToneHeist is not a new idea. Commercial tools already do "song in, tone out":
+Positive Grid's BIAS X plugin and Reactor amp generate amp + pedal chains from a reference recording.
+ToneHeist aims to be the open-source version built on the public NAM ecosystem, running on just a guitar and an audio interface.
+
+Research it builds on or compares against:
+
+- **Unpaired tone matching:** A. Wright et al., *Adversarial guitar amplifier modelling with unpaired data*, 2022: [arXiv](https://arxiv.org/abs/2211.00943)
+- **Zero-shot / one-to-many amp models:** Y.-H. Chen et al., *Towards zero-shot amplifier modeling via tone embedding control*, ISMIR 2024: [arXiv](https://arxiv.org/abs/2407.10646) · [hypernetwork demo](https://arxiv.org/abs/2410.04702)
+- **Effect estimation by type prediction + search:** [arXiv 2604.22276](https://arxiv.org/abs/2604.22276), 2026
+- **Blind effect estimation:**
+  - R. Hinrichs et al., *Blind extraction of guitar effects through blind system inversion and neural guitar effect modeling*, EURASIP JASMP 2024: [paper](https://asmp-eurasipjournals.springeropen.com/articles/10.1186/s13636-024-00330-0)
+  - C. Peladeau, G. Peeters, *Blind estimation of audio effects using an auto-encoder approach and differentiable DSP*: [arXiv](https://arxiv.org/abs/2310.11781)
+  - *Audio effect chain estimation and dry signal recovery*, DAFx 2024: [paper](https://dafx.de/paper-archive/2024/papers/DAFx24_paper_53.pdf)
+  - *Unsupervised estimation of nonlinear audio effects: diffusion vs. adversarial*, DAFx 2025: [arXiv](https://arxiv.org/abs/2504.04751)
+  - S. Lee et al., *Searching for music mixing graphs: a pruning approach*, 2024: [arXiv](https://arxiv.org/abs/2406.01049)
+- **Style transfer with differentiable effects:** C. J. Steinmetz, N. J. Bryan, J. D. Reiss, *Style transfer of audio effects with differentiable signal processing* (DeepAFx-ST), JAES 2022
+- **Effect embeddings:** J. Koo et al., *Music mixing style transfer: a contrastive learning approach* (Fx-Encoder), ICASSP 2023
+- **Source separation:** S. Rouard et al., *Hybrid transformers for music source separation* (HT Demucs), ICASSP 2023
+- **Amp modeling:** A. Wright et al., *Real-time guitar amplifier emulation with deep learning*, 2020
+
+## Responsible use
+
+ToneHeist estimates *settings*, not audio. Keep it that way:
+
+- **Never commit or publish copyrighted audio**: no original tracks, no separated stems, no "before/after" clips made from someone else's recording. Demos use your own playing or openly licensed audio. `.gitignore` blocks common audio formats.
+- **YouTube download is optional and your responsibility.** YouTube's Terms of Service forbid downloading outside its official features. The default input is a local audio file you have the right to use.
+- **NAM captures stay where they are.** TONE3000's API terms forbid bulk downloading, scraping or caching its catalog, and the T3K license forbids redistributing capture files. Do not commit `.nam` files; presets store a capture link or ID only.
+- Brand and artist names in preset names are descriptive only; no affiliation is implied.
 
 ## References
 

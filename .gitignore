@@ -1,0 +1,45 @@
+# --- Audio & media: never commit (copyright) ---
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.m4a
+*.aac
+*.opus
+*.webm
+*.mp4
+*.mkv
+
+# --- Third-party models & plugins: never commit (licenses) ---
+*.nam
+*.ckpt
+*.pt
+*.pth
+*.vst3/
+*.tar
+plugins/
+checkpoints/
+captures/
+
+# --- Local working data ---
+data/
+outputs/
+tmp/
+separated/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv*/
+.ipynb_checkpoints/
+
+# --- Editors / OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

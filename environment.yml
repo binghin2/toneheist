@@ -1,0 +1,27 @@
+# conda env create -f environment.yml
+# conda activate toneheist
+#
+# Pins verified together on Python 3.10 (2026-12-05):
+#   torch/torchaudio 2.5.1 -> st-ito uses torchaudio.load(backend="soundfile"),
+#   which newer torchaudio (>=2.9) routes through torchcodec and breaks.
+name: toneheist
+channels:
+  - conda-forge
+dependencies:
+  - python=3.10
+  - pip
+  - ffmpeg
+  - libsndfile
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cu124
+      - torch==2.5.1
+      - torchaudio==2.5.1
+      - torchvision==0.20.1
+      - pedalboard==0.9.26
+      - demucs==4.1.0
+      - neural-amp-modeler==0.13.0
+      - cma
+      - soundfile
+      - yt-dlp  # optional: see README "Responsible use"
+      - st-ito @ git+https://github.com/csteinmetz1/st-ito
+      - -e .
