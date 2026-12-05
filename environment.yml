@@ -22,6 +22,7 @@ dependencies:
       - neural-amp-modeler==0.13.0
       - cma
       - soundfile
+      - pytest
       - yt-dlp  # optional: see README "Responsible use"
       - st-ito @ git+https://github.com/csteinmetz1/st-ito
       - -e .

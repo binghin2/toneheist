@@ -85,17 +85,27 @@ Notes:
 
 ```
 toneheist/
-  chain.py    # post-amp effect chains: "basic" (pure Python) and "vst"
-  embed.py    # AFx-Rep loading, embeddings, distance
+  audio.py        # 48 kHz I/O, levels, segments
+  nam_render.py   # render audio through .nam captures
+  chain.py        # post-amp effect chains: "basic" (pure Python) and "vst"
+  embed.py        # AFx-Rep loading, embeddings, distance
+  metrics.py      # embedders (afx-rep, mfcc) + retrieval metrics
 scripts/
-  check_env.py
+  check_env.py                 # environment check
+  exp00_capture_retrieval.py   # Experiment 0
+  make_dummy_data.py           # fake DI + captures for smoke tests
+docs/
+  DECISIONS.md  data.md  papers/  experiments/
 ```
+
+Data layout and recording guide: [`docs/data.md`](docs/data.md). Design decisions: [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
 ## Roadmap
 
 - [ ] **v0.1: one riff, one tone, end to end**
   - [ ] Environment setup, verify st-ito plugins load via `pedalboard` (`scripts/check_env.py`)
-  - [ ] Synthetic benchmark with known ground truth: render a DI through a known capture + chain, mix with backing, re-separate, then measure capture top-k accuracy, parameter error and embedding / mel distance per stage
+  - [ ] **Experiment 0: can the embedding identify NAM captures across riffs?** Go/no-go for the outer loop ([spec](docs/experiments/exp00_capture_retrieval.md)). The ST-ITO authors report their system does not work well for guitar tone matching, so this comes first.
+  - [ ] Experiment 1: synthetic benchmark with known ground truth: render a DI through a known capture + chain, mix with backing, re-separate, then measure capture top-k accuracy, parameter error and embedding / mel distance per stage
   - [ ] Video → separated guitar clip
   - [ ] Outer loop: rank NAM captures by AFx-Rep distance
   - [ ] Inner loop: ST-ITO on EQ / delay / reverb with the top capture
