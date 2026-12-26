@@ -57,3 +57,6 @@ This departs from D2. Experiment 0 has since given a borderline Go on public rea
 
 ## D15. The app is a local web page, not a hosted service (2026-12-26)
 `toneheist-app` serves one HTML page from Python's standard library on 127.0.0.1. Hosting it would need GPUs and would make us the party downloading from YouTube. A bundled installer would be several GB because of PyTorch. The downloadable preset zip leaves out `reference.wav`, which is someone else's recording.
+
+## D16. Live playing in the browser (2026-12-26, amends D6)
+The app plays presets live with TONE3000's neural-amp-modeler-wasm 4.1.0 (MIT, unmodified, in `toneheist/engine/`): `amp.nam`, then the two exported IRs. When the server runs in WSL2 the browser is still on Windows, so the interface is reachable. Rendered offline through the same path, one preset correlated 0.997 with the Python `preview.wav`, at about 17% of real time on the development machine. Browser latency is higher than a DAW with ASIO and has not been measured with real hardware. `preset.json` now stores `output_gain_db` and `di_peak_db`, so live level and input gain can match the recording.

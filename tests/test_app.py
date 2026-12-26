@@ -34,6 +34,12 @@ def test_page_and_state(call):
     assert call("/audio/A/reference")[0] == 404 and call("/preset/A.zip")[0] == 404
 
 
+def test_live_engine_is_served(call):
+    assert call("/engine/nam-engine.wasm")[1][:4] == b"\0asm"
+    assert call("/engine/index.js")[0] == 200 and call("/engine/../app.py")[0] == 404
+    assert call("/preset/A/amp.nam")[0] == 404
+
+
 def test_other_sites_are_refused(call):
     assert call("/api/cancel", b"{}", {})[0] == 403  # no custom header
     assert call("/api/state", headers={"Host": "evil.example"})[0] == 403  # DNS rebinding

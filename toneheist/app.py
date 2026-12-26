@@ -83,7 +83,7 @@ class Studio:
         self.song = None
         folder, guitar, tones = analyze(source, self.home / "songs", self.get_model, self.get_device(),
                                         self.report, start, end, isolate, threshold)
-        self.song = {"folder": folder, "guitar": guitar, "tones": tones, "presets": {}, "start": start,
+        self.song = {"folder": folder, "guitar": guitar, "tones": tones, "presets": {}, "dis": {}, "start": start,
                      "name": Path(source).name if "://" not in source else source,
                      "seconds": len(guitar) / SR, "peaks": peaks(guitar)}
 
@@ -100,6 +100,7 @@ class Studio:
                                load_di(di), captures, load_irs(self.irs), self.get_model(),
                                self.get_device(), self.report)
         song["presets"][tone] = {**preset, "folder": str(folder)}
+        song["dis"][tone] = Path(di)
 
     def download_captures(self):
         buffer = io.BytesIO()
@@ -133,6 +134,8 @@ class Studio:
         folder = self.song["folder"]
         if which == "reference":
             return folder / f"tone_{tone}.wav"
+        if which == "di":
+            return self.song["dis"].get(tone)
         return folder / "presets" / tone / "preview.wav" if tone in self.song["presets"] else None
 
     def bundle(self, tone):
@@ -191,10 +194,17 @@ def make_handler(studio):
                 return self.reply(Path(__file__).with_name("app.html").read_bytes(), "text/html; charset=utf-8")
             if path == "/api/state":
                 return self.reply(studio.state())
-            if m := re.fullmatch(r"/audio/([A-Z])/(reference|preview)", path):
+            if m := re.fullmatch(r"/audio/([A-Z])/(reference|preview|di)", path):
                 file = studio.audio(*m.groups())
                 if file and file.is_file():
                     return self.reply(file.read_bytes(), "audio/wav")
+            if m := re.fullmatch(r"/engine/(index\.js|nam-worklet\.js|nam-engine\.wasm)", path):
+                kind = "application/wasm" if m[1].endswith("wasm") else "text/javascript"
+                return self.reply((Path(__file__).parent / "engine" / m[1]).read_bytes(), kind)
+            if m := re.fullmatch(r"/preset/([A-Z])/(amp\.nam|cab_eq\.wav|delay_reverb\.wav)", path):
+                if studio.song and m[1] in studio.song["presets"]:
+                    file = studio.song["folder"] / "presets" / m[1] / m[2]
+                    return self.reply(file.read_bytes(), "application/octet-stream")
             if m := re.fullmatch(r"/preset/([A-Z])\.zip", path):
                 if data := studio.bundle(m[1]):
                     return self.reply(data, "application/zip",

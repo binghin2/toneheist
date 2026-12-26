@@ -191,7 +191,11 @@ def export(folder, preset, di, reference, irs, device):
     save(folder / "delay_reverb.wav", room / np.abs(room).max())
     x = amp(load_capture(preset["capture"], device), di, preset["input_gain_db"])
     x = effects(cabinet(x, irs[preset["cab"]]), preset["effects"])
+    # Level of the exported files played as they are: gain that brings this DI's peak to -6 dBFS.
+    level = 0.5 * np.abs(cab).max() * np.abs(room).max() / max(np.abs(x).max(), 1e-8)
     save(folder / "preview.wav", 0.9 * x / max(np.abs(x).max(), 1e-8))
     save(folder / "reference.wav", 0.9 * reference / max(np.abs(reference).max(), 1e-8))
-    info = {**preset, "capture": preset["capture"].name}
+    info = {**preset, "capture": preset["capture"].name,
+            "output_gain_db": round(float(20 * np.log10(level)), 1),
+            "di_peak_db": round(float(20 * np.log10(max(np.abs(di).max(), 1e-8))), 1)}
     (folder / "preset.json").write_text(json.dumps(info, indent=2, ensure_ascii=False) + "\n")

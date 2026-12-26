@@ -34,4 +34,4 @@ toneheist-app = "toneheist.app:main"
 packages = ["toneheist"]
 
 [tool.setuptools.package-data]
-toneheist = ["app.html"]
+toneheist = ["app.html", "engine/*"]

@@ -115,6 +115,22 @@ body.dragging .source, .dropzone.over { outline: 4px dashed var(--red); outline-
 .ab button { background: none; padding: 8px 16px; }
 .ab button[aria-pressed=true] { background: var(--cream); color: var(--ink); }
 .listen span { flex: 1 1 220px; font-size: 14px; color: #c3d1ca; }
+.live { background: var(--ink); color: var(--cream); border-radius: 14px; padding: 20px; margin-top: 16px; }
+.live p { color: #c3d1ca; max-width: 68ch; }
+.live .top { display: flex; align-items: center; gap: 14px 22px; flex-wrap: wrap; }
+.live .top div { flex: 1 1 320px; }
+#golive { background: var(--red); color: #fff; font-size: 20px; padding: 16px 30px; }
+#golive:hover { background: #b83522; }
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px 20px; margin-top: 20px; }
+.controls label { display: block; font-size: 14px; color: #c3d1ca; }
+.controls select, .controls input { display: block; width: 100%; margin-top: 6px; }
+.controls select { padding: 9px 10px; border: 0; border-radius: 7px; background: #35403b; color: var(--cream); }
+.controls input { accent-color: var(--red); height: 38px; }
+.meter { position: relative; height: 16px; border-radius: 8px; background: #35403b; overflow: hidden; margin: 18px 0 8px; }
+.meter i { display: block; height: 100%; background: #8fd0a8; transform-origin: left; transform: scaleX(0); }
+.meter.clip i { background: #ff5a3c; }
+.meter b { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--cream); }
+.live small { font-size: 14px; color: #c3d1ca; }
 .use { margin-top: 20px; }
 .use ol { padding-left: 22px; margin-top: 8px; max-width: 72ch; }
 .use li { margin: 6px 0; }
@@ -187,6 +203,19 @@ footer { padding: 26px 0 40px; font-size: 14px; color: var(--soft); max-width: 7
       <div class="board"></div>
       <div class="listen"><button class="play" id="playab"></button>
         <div class="ab"><button id="abref" data-t="original"></button><button id="abyou" data-t="yours"></button></div><span data-t="abhint"></span></div>
+      <div class="live">
+        <div class="top"><button id="golive"></button><div><h2 data-t="live"></h2><p data-t="livep"></p></div></div>
+        <div id="livebox" hidden>
+          <div class="controls">
+            <label><span data-t="livein"></span><select id="livein"></select></label>
+            <label id="chanbox"><span data-t="channel"></span><select id="channel"></select></label>
+            <label id="outbox"><span data-t="liveout"></span><select id="liveout"></select></label>
+            <label><span data-t="volume"></span><input type="range" id="volume" min="-40" max="6" value="-6"></label>
+          </div>
+          <div class="meter" aria-hidden="true"><i></i><b></b></div>
+          <small id="livehint"></small>
+        </div>
+      </div>
       <div class="use"><h2 data-t="use"></h2><ol><li data-t="use1"></li><li data-t="use2"></li><li data-t="use3"></li></ol></div>
     </section>
   </section>
@@ -209,7 +238,12 @@ en: {
   rig: "Your rig for tone {t}", zip: "Download preset", input: "Input", original: "The song", yours: "Your guitar",
   abhint: "Switch while it plays. Your guitar is the recording you dropped, played through this rig.",
   idle: "Your amp goes here", idlep: "ToneHeist picks the amp and sets every knob to match the song.",
-  use: "Play it live", use1: "In the NAM plugin, load <code>amp.nam</code> and set Input to <code>{g} dB</code>.",
+  live: "Plug in and play", livep: "Your guitar through this rig, right here. Use headphones, or the sound will feed back. Keys 1 to 9 change tones, and so does a footswitch that types numbers.",
+  golive: "Play live", unlive: "Stop playing", livein: "Input", liveout: "Output", channel: "Channel", volume: "Volume", direc: "My recording (no guitar needed)", defdev: "Default device", device: "Input {n}",
+  nomic: "No guitar input could be opened, so your recording is playing instead. Allow the microphone for this page to plug in.",
+  meterhint: "Set your interface gain so hard strumming reaches the white line, the level you recorded at. Output delay is {ms} ms, plus your interface.",
+  meterrec: "Your recording is playing through the live rig. Output delay is {ms} ms.",
+  use: "Play it in your DAW", use1: "In the NAM plugin, load <code>amp.nam</code> and set Input to <code>{g} dB</code>.",
   use2: "Load <code>cab_eq.wav</code> in the plugin's IR slot and turn its own EQ off.",
   use3: "After NAM, add any convolution reverb with <code>delay_reverb.wav</code> at 100% wet.",
   foot: "Expect the same family of tone, not an exact copy. The amp named here is the closest match in your collection, not necessarily the one on the record. Only use music you have the right to use.",
@@ -236,7 +270,12 @@ ko: {
   rig: "톤 {t}의 장비 세팅", zip: "프리셋 다운로드", input: "입력", original: "원곡", yours: "내 기타",
   abhint: "재생 중에 바꿔 가며 비교하세요. '내 기타'는 넣어 준 녹음을 이 세팅에 통과시킨 소리입니다.",
   idle: "여기에 앰프가 들어갑니다", idlep: "곡에 맞는 앰프를 고르고 노브까지 전부 맞춰 드립니다.",
-  use: "실시간으로 연주하기", use1: "NAM 플러그인에서 <code>amp.nam</code>을 불러오고 Input을 <code>{g} dB</code>로 맞추세요.",
+  live: "꽂고 바로 연주하기", livep: "내 기타 소리가 이 세팅을 거쳐 바로 나옵니다. 스피커로 들으면 하울링이 생기니 헤드폰을 쓰세요. 숫자 키 1~9로 톤을 바꾸고, 숫자를 입력하는 풋스위치도 쓸 수 있습니다.",
+  golive: "연주하기", unlive: "연주 끝내기", livein: "입력", liveout: "출력", channel: "채널", volume: "볼륨", direc: "내 녹음 (기타 없이 듣기)", defdev: "기본 장치", device: "입력 {n}",
+  nomic: "기타 입력을 열 수 없어서 녹음 파일을 대신 재생합니다. 기타를 꽂아 쓰려면 이 페이지에 마이크를 허용하세요.",
+  meterhint: "세게 쳤을 때 흰 선(녹음할 때의 크기)에 닿도록 오인페 게인을 맞추세요. 출력 지연은 {ms}ms이고, 오인페 지연이 더해집니다.",
+  meterrec: "녹음 파일이 실시간 세팅을 거쳐 나오고 있습니다. 출력 지연은 {ms}ms입니다.",
+  use: "DAW에서 연주하기", use1: "NAM 플러그인에서 <code>amp.nam</code>을 불러오고 Input을 <code>{g} dB</code>로 맞추세요.",
   use2: "플러그인의 IR 칸에 <code>cab_eq.wav</code>를 불러오고 플러그인 자체 EQ는 끄세요.",
   use3: "NAM 뒤에 컨볼루션 리버브를 추가해 <code>delay_reverb.wav</code>를 불러오고 Wet을 100%로 두세요.",
   foot: "똑같은 소리가 아니라 같은 계열의 톤을 찾아 줍니다. 표시된 앰프는 가진 모음 중 가장 비슷한 것이며, 실제 녹음에 쓰인 앰프와 다를 수 있습니다. 사용할 권리가 있는 음악만 넣으세요.",
@@ -315,6 +354,116 @@ const player = {
   stop() { this.nodes?.forEach(n => n.source.stop()); this.nodes = this.key = null; if (state) render(); },
 };
 let side = 1;
+
+// The preset, played live: guitar -> amp.nam -> cab_eq.wav -> delay_reverb.wav.
+const dB = v => 10 ** (v / 20);
+async function buildRig(lib, engine, ctx, name, preset) {
+  const file = f => fetch(`/preset/${name}/${f}`).then(r => { if (!r.ok) throw Error(f); return r; });
+  const amp = await engine.createNode();
+  await amp.setNormalize(false);
+  await amp.loadModel(await file("amp.nam").then(r => r.text()));
+  amp.inputGain.value = dB(preset.input_gain_db); amp.outputGain.value = dB(preset.output_gain_db);
+  const irs = await Promise.all(["cab_eq.wav", "delay_reverb.wav"].map(async f => {
+    const node = new lib.IrNode(ctx);
+    node.load(await ctx.decodeAudioData(await file(f).then(r => r.arrayBuffer())), {normalize: false});
+    return node;
+  }));
+  return [amp, ...irs];
+}
+const live = {
+  on: false, ctx: null, rigs: {}, current: null, input: null, recording: null, fellBack: false, queue: Promise.resolve(),
+  async start() {
+    player.stop(); this.on = true; render();
+    this.lib = await import("/engine/index.js");
+    this.ctx = new AudioContext({sampleRate: 48000, latencyHint: 0});
+    this.engine = await this.lib.NamEngine.attach(this.ctx, {assetBaseUrl: "/engine/"});
+    this.chain = new this.lib.Chain(this.ctx);
+    this.volume = new GainNode(this.ctx, {gain: dB($("#volume").value)});
+    this.chain.output.connect(this.volume);
+    this.out = new this.lib.OutputRouter(this.ctx, this.volume);
+    await this.out.setDevice(null);
+    this.analyser = new AnalyserNode(this.ctx, {fftSize: 2048});
+    await this.follow();
+    this.fellBack = false;
+    try { await this.open(localStorage.livein || ""); }
+    catch { this.fellBack = true; await this.open("recording"); }
+    this.meter();
+  },
+  // Presets are loaded once and kept, so changing tones is only a short crossfade.
+  follow() {
+    return this.queue = this.queue.catch(() => {}).then(async () => {
+      const name = tone, preset = state.song?.presets[name];
+      if (!this.on || !preset) return;
+      const id = name + JSON.stringify(preset);
+      if (id === this.current) return;
+      this.rigs[id] ??= await buildRig(this.lib, this.engine, this.ctx, name, preset);
+      if (!this.on) return;
+      await this.chain.setStages(this.rigs[id]);
+      this.current = id;
+      if (this.recording) await this.open("recording");
+    });
+  },
+  close() {
+    this.input?.close(); this.recording?.stop(); this.recording?.disconnect(); this.input = this.recording = null;
+  },
+  async open(device) {
+    let source;
+    if (device === "recording") {
+      const data = await fetch(`/audio/${tone}/di`).then(r => r.arrayBuffer());
+      const buffer = await this.ctx.decodeAudioData(data);
+      this.close();
+      source = this.recording = new AudioBufferSourceNode(this.ctx, {buffer, loop: true});
+      source.channelCount = 1;
+      source.start();
+    } else {
+      const input = await this.lib.LiveInput.open(this.ctx, {deviceId: device || undefined, onEnded: () => stopLive()});
+      this.close();
+      this.input = input; source = input.output;
+    }
+    if (!this.on) return this.close();
+    source.connect(this.chain.input); source.connect(this.analyser);
+    await this.devices(device);
+  },
+  async devices(chosen) {
+    const all = await navigator.mediaDevices?.enumerateDevices() ?? [];
+    const fill = (select, items, value) => {
+      select.replaceChildren(...items.map(([v, label]) => el("option", {value: v, textContent: label}))); select.value = value;
+    };
+    const kind = k => all.filter(d => d.kind === k && d.deviceId && d.deviceId !== "default" && d.deviceId !== "communications");
+    fill($("#livein"), [["", t("defdev")], ...kind("audioinput").map((d, i) => [d.deviceId, d.label || t("device", {n: i + 1})]), ["recording", t("direc")]], chosen);
+    const out = $("#liveout").value;
+    fill($("#liveout"), [["", t("defdev")], ...kind("audiooutput").map(d => [d.deviceId, d.label])], out);
+    $("#outbox").hidden = !kind("audiooutput").length;
+    const n = this.input?.channelCount || 1;
+    fill($("#channel"), Array.from({length: n}, (_, i) => [i, String(i + 1)]), this.input?.channel ?? 0);
+    $("#chanbox").hidden = n < 2;
+  },
+  meter() {
+    const data = new Float32Array(2048); let shown = 0, clipped = 0;
+    const width = p => Math.max(0, 1 + 20 * Math.log10(Math.max(p, 1e-6)) / 60);  // -60..0 dBFS
+    const draw = now => {
+      if (!this.on) return;
+      this.analyser.getFloatTimeDomainData(data);
+      const peak = data.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+      if (peak >= .99) clipped = now;
+      shown = Math.max(width(peak), shown - .012);
+      $(".meter i").style.transform = `scaleX(${Math.min(1, shown)})`;
+      $(".meter").classList.toggle("clip", clipped > 0 && now - clipped < 800);
+      const preset = state.song?.presets[tone];
+      if (preset) $(".meter b").style.left = `calc(${Math.min(1, width(dB(preset.di_peak_db))) * 100}% - 3px)`;
+      const ms = Math.round((this.ctx.baseLatency + (this.ctx.outputLatency || 0)) * 1000);
+      const hint = this.recording ? (this.fellBack ? t("nomic") + " " : "") + t("meterrec", {ms}) : t("meterhint", {ms});
+      if ($("#livehint").textContent !== hint) $("#livehint").textContent = hint;
+      requestAnimationFrame(draw);
+    };
+    requestAnimationFrame(draw);
+  },
+  async stop() {
+    this.on = false; this.close();
+    await this.ctx?.close(); this.ctx = this.current = null; this.rigs = {};
+  },
+};
+const stopLive = () => live.stop().then(render);
 
 function knob(label, value, position) {
   const e = el("div", {className: "knob"});
@@ -416,6 +565,9 @@ function render() {
   const preset = song.presets[tone];
   $("#rig").hidden = !preset;
   const rigId = preset ? lang + tone + JSON.stringify(preset) : "";
+  if (live.on && !preset) stopLive();
+  if (live.on && live.current) live.follow();
+  $("#golive").textContent = t(live.on ? "unlive" : "golive"); $("#livebox").hidden = !live.on;
   if (preset && rigId !== seenRig) { drawRig(preset); delete player.cache[`/audio/${tone}/preview`]; }
   seenRig = rigId;
   $("#playab").textContent = t(player.key === "ab" ? "stop" : "play");
@@ -441,6 +593,22 @@ $("#playref").onclick = () => player.toggle("ref", [`/audio/${tone}/reference`])
 $("#playab").onclick = () => player.toggle("ab", [`/audio/${tone}/reference`, `/audio/${tone}/preview`], side);
 $("#abref").onclick = () => { side = 0; player.choose(0); render(); };
 $("#abyou").onclick = () => { side = 1; player.choose(1); render(); };
+$("#golive").onclick = () => live.on ? stopLive() : attempt(async () => {
+  try { await live.start(); } catch (e) { await live.stop(); throw e; }
+});
+$("#livein").onchange = e => attempt(async () => {
+  live.fellBack = false;
+  try { await live.open(e.target.value); localStorage.livein = e.target.value === "recording" ? "" : e.target.value; }
+  catch { live.fellBack = true; await live.open("recording"); }
+});
+$("#channel").onchange = e => live.input?.selectChannel(Number(e.target.value));
+$("#liveout").onchange = e => attempt(() => live.out.setDevice(e.target.value || null));
+$("#volume").oninput = e => live.volume?.gain.setTargetAtTime(dB(e.target.value), live.ctx.currentTime, .02);
+addEventListener("keydown", e => {
+  if (!/^[1-9]$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT)$/.test(e.target.tagName) || !state?.song) return;
+  const name = Object.keys(state.song.tones)[e.key - 1];
+  if (name && (!live.on || state.song.presets[name])) pick(name);  // never cut the sound mid-song
+});
 addEventListener("dragover", e => { e.preventDefault(); const zone = e.target.closest?.("#dizone"); document.body.classList.toggle("dragging", !zone); $("#dizone").classList.toggle("over", !!zone); });
 const undrag = () => { document.body.classList.remove("dragging"); $("#dizone").classList.remove("over"); };
 addEventListener("dragleave", e => { if (!e.relatedTarget) undrag(); });

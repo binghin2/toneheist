@@ -18,7 +18,9 @@ uv tool install --managed-python --python 3.12 --torch-backend=auto "toneheist[y
 toneheist-app
 ```
 
-Your browser opens. Paste a link or drop in a song, pick a tone, drop in your dry recording of the same riff, and download the preset. The first run offers to fetch about 260 community amp captures. Everything runs on your own computer, and files are kept in `~/ToneHeist`. The page is in English and Korean.
+Your browser opens. Paste a link or drop in a song, pick a tone, drop in your dry recording of the same riff, then press **Play live** or download the preset. The first run offers to fetch about 260 community amp captures. Everything runs on your own computer, and files are kept in `~/ToneHeist`. The page is in English and Korean.
+
+**Play live** runs your guitar through the matched rig in the browser. Use headphones. Keys 1-9 switch between matched tones, and so does a footswitch that types numbers. Browsers cannot use ASIO, so expect more delay than in a DAW; for the lowest latency, load the preset in the NAM plugin. No guitar at hand? Choose "My recording" as the input. This has been tested with a simulated input, not yet with a real guitar and interface.
 
 The install is several GB (PyTorch), plus 1.2 GB of model weights on first use. An NVIDIA GPU is strongly recommended. So far it has only been run on Linux (WSL2); Windows and macOS are untested.
 
@@ -118,7 +120,8 @@ Main dependencies: `demucs`, `neural-amp-modeler`, `pedalboard`, `cma`, `torch`,
 - [ ] **v0.2: one song, many tones**
   - [x] Tone segmentation and clustering
   - [x] Multiple presets
-  - [ ] Try live switching in a DAW
+  - [x] Live playing and tone switching in the app
+  - [ ] Try it with a real guitar and interface, in the app and in a DAW
 - [ ] **Later**
   - [x] Single CLI: `toneheist <youtube-url> --di my_riff.wav`
   - [ ] Parametric / one-to-many amp models instead of a fixed capture library
@@ -186,4 +189,4 @@ python scripts/exp00_capture_retrieval.py --help
 
 ## License
 
-[MIT](LICENSE). `toneheist/afx_rep.py` contains code from [st-ito](https://github.com/csteinmetz1/st-ito) under Apache-2.0 ([license text](licenses/st-ito-Apache-2.0.txt)). Amp captures are separate works with their own licenses.
+[MIT](LICENSE). `toneheist/afx_rep.py` contains code from [st-ito](https://github.com/csteinmetz1/st-ito) under Apache-2.0 ([license text](licenses/st-ito-Apache-2.0.txt)). `toneheist/engine/` is [neural-amp-modeler-wasm](https://github.com/tone-3000/neural-amp-modeler-wasm) 4.1.0 by TONE3000, MIT ([license text](licenses/neural-amp-modeler-wasm-MIT.txt)). Amp captures are separate works with their own licenses.
