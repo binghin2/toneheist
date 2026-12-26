@@ -11,48 +11,27 @@ ToneHeist listens to the video, estimates the amp + effect chain behind each ton
 
 ## The app
 
-### 1. Install uv and ffmpeg
+### Install
+
+One line installs everything: uv, ffmpeg, Python and ToneHeist (several GB). Run it again to update.
 
 **Windows** (PowerShell)
 
 ```powershell
-winget install -e --id astral-sh.uv
-winget install -e --id Gyan.FFmpeg
+irm https://raw.githubusercontent.com/binghin2/toneheist/main/install.ps1 | iex
 ```
 
-**macOS** (Apple Silicon, with [Homebrew](https://brew.sh))
+Then open ToneHeist from the desktop icon. Close its window to quit.
+
+**macOS** (Apple Silicon, with [Homebrew](https://brew.sh)) **and Linux**
 
 ```bash
-brew install uv ffmpeg
+curl -LsSf https://raw.githubusercontent.com/binghin2/toneheist/main/install.sh | sh
 ```
 
-**Linux** (Debian / Ubuntu; use your own package manager elsewhere)
+Then open a new terminal and run `toneheist-app`.
 
-```bash
-sudo apt install ffmpeg curl
-curl -LsSf https://astral.sh/uv/install.sh | sh
-```
-
-Then open a new terminal.
-
-### 2. Install ToneHeist
-
-The same on every system:
-
-```bash
-uv tool install --managed-python --python 3.12 --torch-backend=auto "toneheist[youtube] @ https://github.com/binghin2/toneheist/archive/refs/heads/main.zip"
-uv tool update-shell
-```
-
-Open a new terminal once more.
-
-### 3. Run
-
-```bash
-toneheist-app
-```
-
-To update, run the install command again with `--reinstall`. To remove it, run `uv tool uninstall toneheist` and delete the `ToneHeist` folder in your home directory.
+To remove it, run `uv tool uninstall toneheist`, then delete the `ToneHeist` folder in your home directory and the desktop icon.
 
 | | Status |
 |---|---|
