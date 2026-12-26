@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "toneheist"
+version = "0.2.0"
+description = "Estimate the amp + effect chain behind a guitar tone in a YouTube video"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "cma",
+    "demucs>=4.1",
+    "huggingface-hub",
+    "neural-amp-modeler>=0.12",
+    "numpy",
+    "pedalboard",
+    "scipy",
+    "torch",
+    "torchlibrosa",
+    "yt-dlp[default]",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+toneheist = "toneheist.cli:main"
+
+[tool.setuptools]
+packages = ["toneheist"]
