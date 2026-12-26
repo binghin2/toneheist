@@ -18,10 +18,10 @@ dependencies = [
     "scipy",
     "torch",
     "torchlibrosa",
-    "yt-dlp[default]",
 ]
 
 [project.optional-dependencies]
+youtube = ["yt-dlp[default]"]
 test = ["pytest"]
 
 [project.scripts]

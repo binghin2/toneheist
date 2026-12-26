@@ -38,7 +38,10 @@ def fetch(source, out):
     if not source.startswith(("http://", "https://")):
         path = Path(source)
         return path, Path(out) / f"{path.stem}-{zlib.crc32(str(path.resolve()).encode()):08x}"
-    import yt_dlp
+    try:
+        import yt_dlp
+    except ImportError:
+        raise SystemExit("URLs need yt-dlp: pip install 'toneheist[youtube]'. Or pass a local file.")
 
     opts = {"format": "bestaudio/best", "noplaylist": True, "quiet": True,
             "outtmpl": str(Path(out) / "%(id)s" / "source.%(ext)s"),

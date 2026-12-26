@@ -9,11 +9,11 @@ ToneHeist listens to the video, estimates the amp + effect chain behind each ton
 
 ## Quick start
 
-Needs Python ≥ 3.11 with tkinter (NAM imports it), `ffmpeg`, and Node or Deno (yt-dlp needs one for YouTube). A CUDA GPU is strongly recommended.
+Needs Python ≥ 3.11 with tkinter (NAM imports it), `ffmpeg`, and, for YouTube URLs, Node or Deno. A CUDA GPU is strongly recommended.
 
 ```bash
 uv venv --managed-python -p 3.12 && source .venv/bin/activate
-uv pip install -e .
+uv pip install -e '.[youtube]'    # or, with conda: conda env create -f environment.yml
 
 # NAM captures: any folder of .nam files. For example, ~260 community captures (GPLv3):
 git clone https://github.com/pelennor2170/NAM_models captures
@@ -86,11 +86,13 @@ my guitar → audio interface → DAW
 - Python ≥ 3.11
 - A DI recording of **the same riff** as the reference (the style embedding is not fully content-invariant)
 
-Main dependencies: `yt-dlp`, `demucs`, `neural-amp-modeler`, `pedalboard`, `cma`, `torch`. The AFx-Rep network from `st-ito` is included in `toneheist/afx_rep.py` (Apache-2.0), because the package is not on PyPI; its weights download on first use (1.2 GB).
+Main dependencies: `demucs`, `neural-amp-modeler`, `pedalboard`, `cma`, `torch`, and optionally `yt-dlp`. The AFx-Rep network from `st-ito` is included in `toneheist/afx_rep.py` (Apache-2.0), because the package is not on PyPI; its weights download on first use (1.2 GB).
 
 ## Roadmap
 
-- [x] **v0.1: one riff, one tone, end to end**
+- [ ] **v0.1: one riff, one tone, end to end**
+  - [ ] **Experiment 0: can the embedding identify NAM captures across riffs?** ([spec](docs/experiments/exp00_capture_retrieval.md)) Synthetic pilot done; needs real DI. The ST-ITO authors report their system does not work well for guitar tone matching, so this decides how far to trust the outer loop
+  - [ ] Experiment 1: synthetic benchmark with known ground truth ([spec](docs/experiments/exp01_synthetic_benchmark.md))
   - [x] Video → separated guitar clip
   - [x] Outer loop: rank NAM captures by AFx-Rep distance
   - [x] Inner loop: ST-ITO on EQ / delay / reverb with the top captures
@@ -113,6 +115,37 @@ Main dependencies: `yt-dlp`, `demucs`, `neural-amp-modeler`, `pedalboard`, `cma`
 - **Different rigs can sound alike.** In tests with a known answer, the matched sound was usually close, but the chosen capture and the individual delay / reverb values often differed from the true ones.
 - **Similar tones can be merged** by the segmentation. Lower `--threshold`, or use `--start` / `--end` to isolate one.
 
+## Related work
+
+ToneHeist is not a new idea. Commercial tools already do "song in, tone out":
+Positive Grid's BIAS X plugin and Reactor amp generate amp + pedal chains from a reference recording.
+ToneHeist aims to be the open-source version built on the public NAM ecosystem, running on just a guitar and an audio interface.
+
+Research it builds on or compares against:
+
+- **Unpaired tone matching:** A. Wright et al., *Adversarial guitar amplifier modelling with unpaired data*, 2022: [arXiv](https://arxiv.org/abs/2211.00943)
+- **Zero-shot / one-to-many amp models:** Y.-H. Chen et al., *Towards zero-shot amplifier modeling via tone embedding control*, ISMIR 2024: [arXiv](https://arxiv.org/abs/2407.10646) · [hypernetwork demo](https://arxiv.org/abs/2410.04702)
+- **Effect estimation by type prediction + search:** [arXiv 2604.22276](https://arxiv.org/abs/2604.22276), 2026
+- **Blind effect estimation:**
+  - R. Hinrichs et al., *Blind extraction of guitar effects through blind system inversion and neural guitar effect modeling*, EURASIP JASMP 2024: [paper](https://asmp-eurasipjournals.springeropen.com/articles/10.1186/s13636-024-00330-0)
+  - C. Peladeau, G. Peeters, *Blind estimation of audio effects using an auto-encoder approach and differentiable DSP*: [arXiv](https://arxiv.org/abs/2310.11781)
+  - *Audio effect chain estimation and dry signal recovery*, DAFx 2024: [paper](https://dafx.de/paper-archive/2024/papers/DAFx24_paper_53.pdf)
+  - *Unsupervised estimation of nonlinear audio effects: diffusion vs. adversarial*, DAFx 2025: [arXiv](https://arxiv.org/abs/2504.04751)
+  - S. Lee et al., *Searching for music mixing graphs: a pruning approach*, 2024: [arXiv](https://arxiv.org/abs/2406.01049)
+- **Style transfer with differentiable effects:** C. J. Steinmetz, N. J. Bryan, J. D. Reiss, *Style transfer of audio effects with differentiable signal processing* (DeepAFx-ST), JAES 2022
+- **Effect embeddings:** J. Koo et al., *Music mixing style transfer: a contrastive learning approach* (Fx-Encoder), ICASSP 2023
+- **Source separation:** S. Rouard et al., *Hybrid transformers for music source separation* (HT Demucs), ICASSP 2023
+- **Amp modeling:** A. Wright et al., *Real-time guitar amplifier emulation with deep learning*, 2020
+
+## Responsible use
+
+ToneHeist estimates *settings*, not audio. Keep it that way:
+
+- **Never commit or publish copyrighted audio**: no original tracks, no separated stems, no "before/after" clips made from someone else's recording. Demos use your own playing or openly licensed audio. `.gitignore` blocks common audio formats.
+- **YouTube download is optional and your responsibility.** YouTube's Terms of Service forbid downloading outside its official features. yt-dlp is a separate install; prefer a local audio file you have the right to use.
+- **NAM captures stay where they are.** TONE3000's API terms forbid bulk downloading, scraping or caching its catalog, and the T3K license forbids redistributing capture files. Do not commit or share `.nam` files. An exported preset folder contains a copy of its capture for your own use, so do not share it as is.
+- Brand and artist names in preset names are descriptive only; no affiliation is implied.
+
 ## References
 
 - Neural Amp Modeler: [website](https://www.neuralampmodeler.com/) · [code](https://github.com/sdatkinson/neural-amp-modeler)
@@ -120,6 +153,15 @@ Main dependencies: `yt-dlp`, `demucs`, `neural-amp-modeler`, `pedalboard`, `cma`
 - C. J. Steinmetz et al., *ST-ITO: Controlling Audio Effects for Style Transfer with Inference-Time Optimization*, ISMIR 2024: [paper](https://arxiv.org/abs/2410.21233) · [code](https://github.com/csteinmetz1/st-ito)
 - A. Wright et al., *Open-Amp: Synthetic Data Framework for Audio Effect Foundation Models*, ICASSP 2025: [project](https://alec-wright.github.io/OpenAmp)
 - *Parametric Neural Amp Modeling with Active Learning (PANAMA)*: [paper](https://arxiv.org/abs/2507.02109)
+
+## Experiments
+
+Specs and results are in [`docs/experiments/`](docs/experiments/), design decisions in [`docs/DECISIONS.md`](docs/DECISIONS.md), and the DI recording guide in [`docs/data.md`](docs/data.md).
+
+```bash
+python scripts/make_dummy_data.py --out tmp/dummy   # fake data, only proves the code runs
+python scripts/exp00_capture_retrieval.py --help
+```
 
 ## Tests
 
