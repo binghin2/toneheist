@@ -6,7 +6,6 @@ dependencies:
   - python=3.12
   - tk        # neural-amp-modeler imports tkinter
   - ffmpeg
-  - nodejs    # yt-dlp needs a JavaScript runtime for YouTube
   - pip
   - pip:
       - -e .[youtube,test]

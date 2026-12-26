@@ -83,7 +83,7 @@ def modernize(config):
 def load_capture(path, device):
     """A NAM model, or None (with a warning) when it cannot be used."""
     try:
-        config = modernize(json.loads(Path(path).read_text()))
+        config = modernize(json.loads(Path(path).read_text(encoding="utf-8")))
         if (config.get("sample_rate") or SR) != SR:
             raise ValueError(f"sample rate {config['sample_rate']}")
         model = init_from_nam(config).eval().to(device)
@@ -198,4 +198,5 @@ def export(folder, preset, di, reference, irs, device):
     info = {**preset, "capture": preset["capture"].name,
             "output_gain_db": round(float(20 * np.log10(level)), 1),
             "di_peak_db": round(float(20 * np.log10(max(np.abs(di).max(), 1e-8))), 1)}
-    (folder / "preset.json").write_text(json.dumps(info, indent=2, ensure_ascii=False) + "\n")
+    (folder / "preset.json").write_text(json.dumps(info, indent=2, ensure_ascii=False) + "\n",
+                                       encoding="utf-8")

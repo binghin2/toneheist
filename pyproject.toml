@@ -23,7 +23,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-youtube = ["yt-dlp[default]"]
+youtube = ["yt-dlp[default,deno]"]
 test = ["pytest"]
 
 [project.scripts]

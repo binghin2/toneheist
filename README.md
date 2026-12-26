@@ -11,18 +11,63 @@ ToneHeist listens to the video, estimates the amp + effect chain behind each ton
 
 ## The app
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [ffmpeg](https://ffmpeg.org/download.html), then:
+### 1. Install uv and ffmpeg
+
+**Windows** (PowerShell)
+
+```powershell
+winget install -e --id astral-sh.uv
+winget install -e --id Gyan.FFmpeg
+```
+
+**macOS** (Apple Silicon, with [Homebrew](https://brew.sh))
 
 ```bash
-uv tool install --managed-python --python 3.12 --torch-backend=auto "toneheist[youtube] @ git+https://github.com/binghin2/toneheist"
+brew install uv ffmpeg
+```
+
+**Linux** (Debian / Ubuntu; use your own package manager elsewhere)
+
+```bash
+sudo apt install ffmpeg curl
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+Then open a new terminal.
+
+### 2. Install ToneHeist
+
+The same on every system:
+
+```bash
+uv tool install --managed-python --python 3.12 --torch-backend=auto "toneheist[youtube] @ https://github.com/binghin2/toneheist/archive/refs/heads/main.zip"
+uv tool update-shell
+```
+
+Open a new terminal once more.
+
+### 3. Run
+
+```bash
 toneheist-app
 ```
+
+To update, run the install command again with `--reinstall`. To remove it, run `uv tool uninstall toneheist` and delete the `ToneHeist` folder in your home directory.
+
+| | Status |
+|---|---|
+| Linux (WSL2, NVIDIA GPU) | Tested |
+| Windows | Packages are available; not run yet |
+| macOS, Apple Silicon | Packages are available; not run yet. Runs on the CPU, so matching is slow |
+| macOS, Intel | Not supported: some packages have no Intel build |
+
+### Using it
 
 Your browser opens. Paste a link or drop in a song, pick a tone, drop in your dry recording of the same riff, then press **Play live** or download the preset. The first run offers to fetch about 260 community amp captures. Everything runs on your own computer, and files are kept in `~/ToneHeist`. The page is in English and Korean.
 
 **Play live** runs your guitar through the matched rig in the browser. Use headphones. Keys 1-9 switch between matched tones, and so does a footswitch that types numbers. Browsers cannot use ASIO, so expect more delay than in a DAW; for the lowest latency, load the preset in the NAM plugin. No guitar at hand? Choose "My recording" as the input. This has been tested with a simulated input, not yet with a real guitar and interface.
 
-The install is several GB (PyTorch), plus 1.2 GB of model weights on first use. An NVIDIA GPU is strongly recommended. So far it has only been run on Linux (WSL2); Windows and macOS are untested.
+The install is several GB (PyTorch), plus 1.2 GB of model weights on first use. An NVIDIA GPU is strongly recommended.
 
 <sub>Screenshot audio: DI recordings from the [Five guitar dataset](https://zenodo.org/records/4988354) (CC BY 4.0), played through a simulated rig.</sub>
 
@@ -43,7 +88,7 @@ If you are happy for your video to be featured in this README, say so in the pos
 
 ## Command line
 
-Needs Python ≥ 3.11 with tkinter (NAM imports it), `ffmpeg`, and, for YouTube URLs, Node or Deno. A CUDA GPU is strongly recommended.
+Needs Python ≥ 3.11 with tkinter (NAM imports it) and `ffmpeg`. A CUDA GPU is strongly recommended.
 
 ```bash
 uv venv --managed-python -p 3.12 && source .venv/bin/activate

@@ -61,4 +61,4 @@ def match(folder, tone, ref, di, captures, irs, model, device, report, keep=3, i
     report("export", 0)
     target = Path(folder) / "presets" / tone
     export(target, preset, di, ref, irs, device)
-    return target, json.loads((target / "preset.json").read_text())
+    return target, json.loads((target / "preset.json").read_text(encoding="utf-8"))
