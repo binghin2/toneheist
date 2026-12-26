@@ -5,7 +5,7 @@
 You have a guitar and an audio interface. The guitarist in the video has a pedalboard full of drives, delays and a boutique amp, and switches tones three times in one song.
 ToneHeist listens to the video, estimates the amp + effect chain behind each tone, and turns it into presets you can play in real time.
 
-> **Status: the offline pipeline runs end to end**, from URL to exported presets. It has been checked on synthetic rigs with a known answer, but not yet with a real guitarist's DI, and the exported presets have not been played live in a DAW yet.
+> **Status: the offline pipeline runs end to end**, from URL to exported presets. It has been checked with real guitar DI through simulated rigs, but not yet against a real song with a matching DI, and the exported presets have not been played live in a DAW yet.
 
 ## Quick start
 
@@ -91,7 +91,7 @@ Main dependencies: `demucs`, `neural-amp-modeler`, `pedalboard`, `cma`, `torch`,
 ## Roadmap
 
 - [ ] **v0.1: one riff, one tone, end to end**
-  - [ ] **Experiment 0: can the embedding identify NAM captures across riffs?** ([spec](docs/experiments/exp00_capture_retrieval.md)) Synthetic pilot done; needs real DI. The ST-ITO authors report their system does not work well for guitar tone matching, so this decides how far to trust the outer loop
+  - [x] **Experiment 0: can the embedding identify NAM captures across riffs?** ([spec](docs/experiments/exp00_capture_retrieval.md)) Good enough for a shortlist, not for naming the amp: top-5 0.89-0.96, top-1 0.55-0.69 among 23 amp heads, on real DI from two guitars
   - [ ] Experiment 1: synthetic benchmark with known ground truth ([spec](docs/experiments/exp01_synthetic_benchmark.md))
   - [x] Video → separated guitar clip
   - [x] Outer loop: rank NAM captures by AFx-Rep distance

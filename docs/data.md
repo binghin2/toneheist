@@ -19,7 +19,8 @@ captures/
 - 48 kHz, 24-bit (or 32-bit float), mono WAV.
 - Input gain: peaks around -12 to -6 dBFS, never clipping. Write the interface gain setting down; keep it identical across recordings.
 - **At least 2 different riffs, ideally 3**, each 15-30 s of continuous playing (no long silences). Mix of single notes and chords. Same guitar and pickup position for all of them, and note which pickup.
-  - Experiment 0 cuts each file into 2 non-overlapping 5 s segments, so each riff needs >= 10 s of actual playing.
+  - Experiment 0 cuts each file into 10 non-overlapping 5 s segments by default, which needs >= 50 s of playing. For shorter riffs pass `--segments`, but few segments give unstable results.
+- No guitar? The [Five guitar dataset](https://zenodo.org/records/4988354) (CC BY 4.0) has DI takes of the same songs on several guitars.
 - File name = riff name (`riff_a.wav`); it is used as a label.
 
 ## Captures for Experiment 0 (20-30 files)

@@ -6,10 +6,12 @@ built. See docs/experiments/exp00_capture_retrieval.md for the full spec.
 For every DI riff and every capture, render DI -> capture, cut it into
 non-overlapping segments, embed everything, then run retrieval:
 
-  cross-segment : query = riff r, segment 0, capture c
-                  database = riff r, segment 1, all captures
-  cross-riff    : query = riff r, capture c
-                  database = riff r' (r' != r), all captures   <- the real use case
+  cross-segment : query = riff r, segment s, capture c
+                  database = riff r, segment s + 1, all captures
+  cross-riff    : query = riff r, segment s, capture c
+                  database = riff r' (r' != r), segment s, all captures   <- the real use case
+
+Scores are averaged over all segments.
 
 Example:
     python scripts/exp00_capture_retrieval.py \
@@ -43,7 +45,7 @@ def parse_args():
     ap.add_argument("--meta", help="CSV with columns file,amp,gain,kind (gain: clean|crunch|high; kind: full_rig|head)")
     ap.add_argument("--embed", nargs="+", default=["mfcc"], choices=["mfcc", "afx-rep"])
     ap.add_argument("--seconds", type=float, default=5.0, help="segment length (AFx-Rep was trained on ~5-11 s)")
-    ap.add_argument("--segments", type=int, default=2, help="segments per riff (>= 2 for cross-segment)")
+    ap.add_argument("--segments", type=int, default=10, help="segments per riff, spread over the file (>= 2 for cross-segment)")
     ap.add_argument("--di-rms-db", type=float, default=-18.0, help="DI level fed to captures (dBFS RMS)")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--save-renders", action="store_true", help="write rendered segments as wav (gitignored)")
@@ -54,6 +56,14 @@ def parse_args():
 def set_rms_db(x, target_db):
     """NAM captures are level-dependent, so fix the DI level across recordings (DECISIONS D7)."""
     return x * 10 ** (target_db / 20) / max(float(np.sqrt((x ** 2).mean())), 1e-8)
+
+
+def trim(x):
+    """Drop silence before and after the playing; otherwise retrieval compares silence, not tone."""
+    hop = audio.SR // 20
+    level = np.sqrt((x[:len(x) // hop * hop].reshape(-1, hop) ** 2).mean(1))
+    loud = np.flatnonzero(level > 0.1 * np.quantile(level, 0.95))
+    return x[loud[0] * hop:(loud[-1] + 1) * hop] if loud.size else x
 
 
 def segments(x, seconds, n):
@@ -92,7 +102,7 @@ def main():
     riffs = {}
     for p in args.di:
         name = os.path.splitext(os.path.basename(p))[0]
-        x = set_rms_db(audio.load(p), args.di_rms_db)
+        x = set_rms_db(trim(audio.load(p)), args.di_rms_db)
         riffs[name] = x
         print(f"DI {name}: {len(x) / audio.SR:.1f}s, peak {float(np.abs(x).max()):.2f}")
     riff_names = list(riffs)
@@ -138,16 +148,21 @@ def main():
         res = {}
         # cross-segment: same riff, different time
         if args.segments >= 2:
-            per = [metrics.retrieval(metrics.cosine_matrix(pool(r, 0), pool(r, 1)), cap_names, cap_names) for r in riff_names]
+            per = [metrics.retrieval(metrics.cosine_matrix(pool(r, s), pool(r, s + 1)), cap_names, cap_names)
+                   for r in riff_names for s in range(args.segments - 1)]
             res["cross_segment"] = _mean(per)
         # cross-riff: different riff (the real use case)
         if len(riff_names) >= 2:
             per, sims = [], []
-            for ra, rb in itertools.permutations(riff_names, 2):
-                sim = metrics.cosine_matrix(pool(ra, 0), pool(rb, 0))
-                sims.append(sim)
-                per.append(metrics.retrieval(sim, cap_names, cap_names))
+            for s in range(args.segments):  # results swing with the excerpt, so average over many
+                for ra, rb in itertools.permutations(riff_names, 2):
+                    sim = metrics.cosine_matrix(pool(ra, s), pool(rb, s))
+                    sims.append(sim)
+                    per.append(metrics.retrieval(sim, cap_names, cap_names))
             res["cross_riff"] = _mean(per)
+            n_pairs = len(per) // args.segments
+            res["cross_riff"]["top5_per_segment"] = [
+                sum(p["top5"] for p in per[i:i + n_pairs]) / n_pairs for i in range(0, len(per), n_pairs)]
             for col in ("gain", "amp"):
                 if meta and all(c in meta and meta[c].get(col) for c in cap_names):
                     g = [meta[c][col] for c in cap_names]
@@ -155,7 +170,7 @@ def main():
             _heatmap(sims[0], cap_names, f"{emb_name}: {riff_names[0]} vs {riff_names[1]}", os.path.join(args.out, f"sim_{emb_name}.png"))
 
         # Does the embedding care more about tone or about what is played?
-        res["tone_vs_content"] = _tone_vs_content(E, index, riff_names, cap_names)
+        res["tone_vs_content"] = _tone_vs_content(E, index, riff_names, cap_names, args.segments)
         results["embedders"][emb_name] = res
         print(f"[{emb_name}] " + json.dumps({k: {m: v for m, v in d.items() if m != 'ranks'} for k, d in res.items()}, indent=1))
 
@@ -173,19 +188,20 @@ def _mean(per: list[dict]) -> dict:
     return out
 
 
-def _tone_vs_content(E, index, riffs, caps) -> dict:
+def _tone_vs_content(E, index, riffs, caps, n_segments) -> dict:
     """mean cos-sim(same capture, different riff) - mean cos-sim(same riff, different capture).
 
     > 0: embedding is dominated by tone (what we want). < 0: dominated by content.
     """
     En = E / np.linalg.norm(E, axis=1, keepdims=True)
     same_cap, same_riff = [], []
-    for c in caps:
-        for ra, rb in itertools.combinations(riffs, 2):
-            same_cap.append(float(En[index[(ra, 0, c)]] @ En[index[(rb, 0, c)]]))
-    for r in riffs:
-        for ca, cb in itertools.combinations(caps, 2):
-            same_riff.append(float(En[index[(r, 0, ca)]] @ En[index[(r, 0, cb)]]))
+    for s in range(n_segments):
+        for c in caps:
+            for ra, rb in itertools.combinations(riffs, 2):
+                same_cap.append(float(En[index[(ra, s, c)]] @ En[index[(rb, s, c)]]))
+        for r in riffs:
+            for ca, cb in itertools.combinations(caps, 2):
+                same_riff.append(float(En[index[(r, s, ca)]] @ En[index[(r, s, cb)]]))
     out = {"sim_same_riff_diff_capture": sum(same_riff) / len(same_riff)}
     if same_cap:
         out["sim_same_capture_diff_riff"] = sum(same_cap) / len(same_cap)

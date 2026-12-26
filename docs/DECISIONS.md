@@ -50,4 +50,4 @@ The CLI feeds the DI at its recorded level, then tries -12 / -6 / +6 / +12 dB on
 Distance = AFx-Rep cosine distance + 0.01 x RMS log-mel error in dB. In 6 synthetic trials with weights 0 / 0.01 / 0.03, held-out mel error was 1.8 / 1.5 / 1.4 dB and held-out embedding distance 0.018 / 0.018 / 0.031. This is a small sample; revisit in Experiment 1. Because of this term, mel error is no longer fully independent of the objective.
 
 ## D13. The pipeline was built before Experiment 0 had run on real DI (2026-12-26)
-This departs from D2. Experiment 0 with real recordings is still needed before trusting the choice of capture.
+This departs from D2. Experiment 0 has since given a borderline Go on public real-guitar DI, so the design stands.

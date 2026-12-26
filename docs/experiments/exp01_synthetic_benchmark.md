@@ -39,4 +39,7 @@ Clean reference, same synthesized riff, 80 candidate captures, top-2 optimized f
 
 With a synthetic guitar in a synthetic mix, Demucs returned a near-silent stem, so C1/C2 need real guitar recordings.
 
+### 2026-12-26: informal check with two real guitars (6 trials)
+Reference: Telecaster DI through a random head from the 23 above plus random effects. Input: the same song played on an Ibanez (same dataset). Top-2 optimized for 25 iterations; scored on a held-out Ibanez song. Mean mel error fell from 7.5 dB (average capture, no effects) to 3.3 dB (range 2.0-5.4). Gain class was right in 5 of 6, the exact capture in 0 of 6. The worst case was a high-gain head matched with a crunch one. No mixing or separation involved.
+
 _Append further results here._
