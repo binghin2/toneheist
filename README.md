@@ -26,6 +26,21 @@ The install is several GB (PyTorch), plus 1.2 GB of model weights on first use. 
 
 <sub>Screenshot audio: DI recordings from the [Five guitar dataset](https://zenodo.org/records/4988354) (CC BY 4.0), played through a simulated rig.</sub>
 
+## 🎸 First testers wanted
+
+I don't own a guitar or an audio interface yet, so nobody has played ToneHeist with real gear. You could be the first.
+
+Match a tone, play it, and post a video link in [Discussions](https://github.com/binghin2/toneheist/discussions). Please include:
+
+- the song or tone you were after
+- your guitar, audio interface and operating system
+- the output delay shown under the level meter, and whether it felt playable
+- what went wrong or sounded off. Failed attempts are just as useful
+
+If you are happy for your video to be featured in this README, say so in the post. Please link to videos instead of uploading files, and don't post separated stems or original recordings.
+
+한국어로 남겨 주셔도 좋습니다.
+
 ## Command line
 
 Needs Python ≥ 3.11 with tkinter (NAM imports it), `ffmpeg`, and, for YouTube URLs, Node or Deno. A CUDA GPU is strongly recommended.
