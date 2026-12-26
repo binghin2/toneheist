@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ToneHeist</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23161a18'/><path d='M16 16 24 7' stroke='%23f3f0e4' stroke-width='4' stroke-linecap='round'/></svg>">
+<style>
+/* Colours are guitar finishes: surf green room, black tolex, cream knobs, and
+   fiesta red / daphne blue / butterscotch / shell pink for the tones and pedals. */
+:root {
+  --surf: #bdd8cb; --surf-deep: #9fc2b2; --panel: #e4efe8; --ink: #161a18; --soft: #40504a;
+  --cream: #f3f0e4; --red: #d4442e; --blue: #5d9fc0; --butter: #e0a030; --pink: #e39a94;
+  --violet: #7f74b0; --olive: #7d8f3c;
+  color-scheme: light;
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--surf); color: var(--ink); min-height: 100vh; line-height: 1.5;
+  font: 16px/1.5 Futura, "Century Gothic", "Avenir Next", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  word-break: keep-all; overflow-wrap: anywhere; }
+main, header { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+header { display: flex; align-items: center; gap: 16px; padding-top: 22px; padding-bottom: 22px; flex-wrap: wrap; }
+.logo { font-size: 27px; font-weight: 800; font-style: italic; letter-spacing: -.03em; margin-right: auto; }
+.logo i { color: var(--red); }
+.meta { color: var(--soft); font-size: 14px; }
+h1 { font-size: clamp(36px, 6.4vw, 68px); line-height: 1.04; letter-spacing: -.035em; font-weight: 800; max-width: 13ch; text-wrap: balance; }
+:lang(ko) h1 { max-width: 12em; line-height: 1.14; }
+h2 { font-size: 24px; letter-spacing: -.015em; line-height: 1.25; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; border-radius: 8px; padding: 11px 20px; font-weight: 700; background: var(--ink); color: var(--cream); white-space: nowrap; }
+button:hover { background: #2f3834; }
+button.quiet { background: none; color: var(--ink); padding: 8px 12px; text-decoration: underline; text-underline-offset: 4px; }
+button.quiet:hover { background: var(--surf-deep); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+
+#intro { padding: 34px 0 30px; }
+.source { display: flex; gap: 10px; margin-top: 30px; background: var(--ink); border-radius: 14px; padding: 12px; }
+body.dragging .source, .dropzone.over { outline: 4px dashed var(--red); outline-offset: 4px; }
+.source input[type=text] { flex: 1; min-width: 0; background: var(--cream); border: 0; border-radius: 8px; padding: 13px 16px; }
+.source button { background: var(--red); color: #fff; }
+.source button:hover { background: #b83522; }
+.source button.file { background: #35403b; }
+.source button.file:hover { background: #46534d; }
+.options { display: flex; flex-wrap: wrap; gap: 10px 24px; margin-top: 14px; align-items: center; font-size: 15px; }
+.options label { display: flex; align-items: center; gap: 8px; }
+.options input[type=text] { width: 68px; padding: 5px 8px; border: 1.5px solid var(--ink); border-radius: 6px; background: var(--panel); }
+.options select { padding: 6px 8px; border: 1.5px solid var(--ink); border-radius: 6px; background: var(--panel); }
+.options input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--ink); }
+
+.notice { display: flex; align-items: center; gap: 14px 20px; flex-wrap: wrap; background: var(--panel); border-radius: 12px; padding: 16px 20px; margin-bottom: 20px; }
+.notice p { flex: 1 1 340px; }
+.notice.bad { background: var(--red); color: #fff; }
+.notice.bad button { background: #fff; color: var(--ink); }
+
+#progress .bar { flex: 1 1 240px; height: 14px; border-radius: 7px; background: var(--surf-deep); overflow: hidden; }
+#progress .bar i { display: block; height: 100%; width: 0; background: var(--ink); transition: width .3s; }
+#progress.busy .bar i { width: 30%; animation: slide 1.3s infinite ease-in-out alternate; }
+@keyframes slide { from { transform: translateX(-20%) } to { transform: translateX(255%) } }
+#progress strong { min-width: 190px; }
+
+#song { padding: 8px 0 20px; }
+.songhead { display: flex; gap: 16px; align-items: baseline; margin-bottom: 12px; }
+.songhead h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wave { position: relative; background: var(--ink); border-radius: 12px; height: 148px; overflow: hidden; }
+.wave svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wave button { position: absolute; top: 0; bottom: 0; padding: 0; background: none; border-radius: 0; }
+.wave button:hover { background: rgb(255 255 255 / .1); }
+.wave button[aria-pressed=true] { background: rgb(255 255 255 / .13); box-shadow: inset 0 -6px var(--c); }
+.wave button { overflow: hidden; }
+.wave button b { position: absolute; left: 9px; top: 5px; color: var(--c); font-size: 18px; }
+.switches { display: flex; gap: 10px; margin: 14px 0 34px; flex-wrap: wrap; }
+.switches button { display: flex; align-items: center; gap: 10px; background: var(--panel); color: var(--ink); padding: 9px 16px 9px 10px; }
+.switches button:hover { background: var(--cream); }
+.switches button b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--c); color: var(--ink); }
+.switches button[aria-pressed=true] { background: var(--ink); color: var(--cream); }
+.switches small { font-weight: 400; font-size: 14px; }
+
+#match { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 34px; }
+.card { background: var(--panel); border-radius: 14px; padding: 22px 24px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.card p { max-width: 46ch; }
+.card .grow { flex: 1; }
+.chosen { font-weight: 700; }
+.row { display: flex; gap: 8px 10px; flex-wrap: wrap; align-items: center; }
+
+/* the rig */
+#idle { padding: 10px 0 24px; }
+#idle .knob b { visibility: hidden; }
+#rig { margin-bottom: 34px; }
+.righead { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px 24px; flex-wrap: wrap; margin-bottom: 16px; }
+.amp { background: var(--ink); border-radius: 16px; padding: 14px; position: relative; }
+.amp .face { background: var(--cream); border-radius: 7px; padding: 16px 22px; display: flex; align-items: center; gap: 18px 30px; flex-wrap: wrap; }
+.amp .name { flex: 1 1 260px; }
+.amp .name b { display: block; font-size: 22px; line-height: 1.22; letter-spacing: -.01em; }
+.amp .grille { height: 92px; margin-top: 12px; border-radius: 7px;
+  background: repeating-linear-gradient(45deg, #4b5a53 0 2px, transparent 2px 6px), repeating-linear-gradient(-45deg, #3c4843 0 2px, #29322e 2px 6px); }
+.board { display: grid; grid-template-columns: 5fr 3fr 3fr; gap: 16px; margin-top: 16px; }
+.pedal { border-radius: 14px; padding: 18px 16px 16px; background: var(--c); display: flex; flex-direction: column; gap: 16px; }
+.pedal .knobs { display: flex; flex-wrap: wrap; gap: 14px 6px; justify-content: space-around; }
+.pedal .knobs.six { display: grid; grid-template-columns: repeat(3, 1fr); justify-items: center; }
+.pedal h3 { margin-top: auto; font-size: 26px; font-style: italic; letter-spacing: -.03em; line-height: 1; text-align: center; }
+.pedal .stomp { width: 38px; height: 38px; border-radius: 50%; margin: 0 auto; background: #dfe3e0; border: 5px solid #9aa39e; }
+.pedal .led { width: 11px; height: 11px; border-radius: 50%; margin: 0 auto -6px; background: #5b1a12; border: 2px solid var(--ink); }
+.pedal.on .led { background: #ff5a3c; box-shadow: 0 0 9px #ff5a3c; }
+.pedal:not(.on) .knobs { opacity: .5; }
+.knob { width: 74px; text-align: center; font-size: 13px; line-height: 1.3; }
+.knob svg { display: block; width: 52px; margin: 0 auto 5px; }
+.knob svg g { transform: rotate(var(--turn)); transform-origin: 26px 26px; }
+.knob b { display: block; font-size: 14px; font-variant-numeric: tabular-nums; }
+.listen { display: flex; align-items: center; gap: 14px 18px; flex-wrap: wrap; background: var(--ink); color: var(--cream); border-radius: 14px; padding: 14px 18px; margin-top: 16px; }
+.listen .play { background: var(--red); color: #fff; min-width: 96px; }
+.listen .play:hover { background: #b83522; }
+.ab { display: flex; background: #35403b; border-radius: 9px; padding: 4px; }
+.ab button { background: none; padding: 8px 16px; }
+.ab button[aria-pressed=true] { background: var(--cream); color: var(--ink); }
+.listen span { flex: 1 1 220px; font-size: 14px; color: #c3d1ca; }
+.use { margin-top: 20px; }
+.use ol { padding-left: 22px; margin-top: 8px; max-width: 72ch; }
+.use li { margin: 6px 0; }
+code { background: var(--panel); padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+footer { padding: 26px 0 40px; font-size: 14px; color: var(--soft); max-width: 72ch; }
+
+@media (max-width: 760px) {
+  main, header { padding-left: 16px; padding-right: 16px; }
+  .source { flex-wrap: wrap; } .source input[type=text] { flex-basis: 100%; } .source button { flex: 1; }
+  #match, .board { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .knob svg g { transition: transform 1s cubic-bezier(.2, .9, .3, 1.1); }
+}
+@media (prefers-reduced-motion: reduce) { #progress.busy .bar i { animation: none; width: 100%; opacity: .5; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Tone<i>Heist</i></div>
+  <span class="meta" id="meta"></span>
+  <button class="quiet" id="lang"></button>
+</header>
+<main>
+  <section id="intro">
+    <h1 data-t="title"></h1>
+    <form class="source" id="source">
+      <input type="text" id="url" autocomplete="off" spellcheck="false">
+      <button type="button" class="file" id="pick" data-t="pick"></button>
+      <button data-t="find"></button>
+      <input type="file" id="file" accept="audio/*,video/*" hidden>
+    </form>
+    <div class="options">
+      <label><span data-t="from"></span><input type="text" id="start" placeholder="0:00"></label>
+      <label><span data-t="to"></span><input type="text" id="end" placeholder="–"></label>
+      <label><input type="checkbox" id="only"><span data-t="only"></span></label>
+      <label><span data-t="split"></span><select id="threshold">
+        <option value="0.12" data-t="more"></option><option value="0.2" selected data-t="normal"></option><option value="0.4" data-t="fewer"></option>
+      </select></label>
+    </div>
+  </section>
+
+  <div class="notice bad" id="error" role="alert" hidden><p></p><button id="dismiss" data-t="close"></button></div>
+  <div class="notice bad" id="noffmpeg" hidden><p data-t="noffmpeg"></p></div>
+  <div class="notice" id="nocaptures" hidden><p data-t="nocaptures"></p><button id="getcaptures" data-t="getcaptures"></button></div>
+  <div class="notice" id="progress" hidden><strong role="status"></strong><div class="bar"><i></i></div><button class="quiet" id="cancel" data-t="cancel"></button></div>
+
+  <section id="idle">
+    <div class="amp"><div class="face"><div class="name"><b data-t="idle"></b><span class="meta" data-t="idlep"></span></div><div class="input"></div></div><div class="grille"></div></div>
+    <div class="board"></div>
+  </section>
+
+  <section id="song" hidden>
+    <div class="songhead"><h2></h2><span class="meta"></span></div>
+    <div class="wave"></div>
+    <div class="switches"></div>
+
+    <div id="match">
+      <div class="card"><h2 data-t="learn"></h2><p class="grow" data-t="learnp"></p>
+        <div class="row"><button id="playref"></button></div></div>
+      <div class="card dropzone" id="dizone"><h2 data-t="record"></h2><p class="grow" data-t="recordp"></p>
+        <p class="chosen" hidden></p>
+        <div class="row"><button id="go" data-t="go" hidden></button><button id="pickdi"></button></div>
+        <input type="file" id="di" accept="audio/*" hidden></div>
+    </div>
+
+    <section id="rig" hidden>
+      <div class="righead"><h2 data-t="rig"></h2><a id="zip" download><button tabindex="-1" data-t="zip"></button></a></div>
+      <div class="amp"><div class="face"><div class="name"><b></b><span class="meta"></span></div><div id="input"></div></div><div class="grille"></div></div>
+      <div class="board"></div>
+      <div class="listen"><button class="play" id="playab"></button>
+        <div class="ab"><button id="abref" data-t="original"></button><button id="abyou" data-t="yours"></button></div><span data-t="abhint"></span></div>
+      <div class="use"><h2 data-t="use"></h2><ol><li data-t="use1"></li><li data-t="use2"></li><li data-t="use3"></li></ol></div>
+    </section>
+  </section>
+  <footer data-t="foot"></footer>
+</main>
+
+<script>
+const TEXT = {
+en: {
+  other: "한국어", title: "Hear a tone. Play it yourself.", url: "Paste a YouTube link, or drop a song here",
+  pick: "Choose file", find: "Find the tones", from: "From", to: "to", only: "This is already guitar only",
+  split: "Tones", more: "split more", normal: "normal", fewer: "split less", close: "Close", cancel: "Cancel",
+  noffmpeg: "ffmpeg is missing. Install it, then restart ToneHeist.",
+  nocaptures: "ToneHeist needs a collection of amps to choose from. Get about 260 free community captures (45 MB, GPLv3), or put your own .nam files in {captures}.",
+  getcaptures: "Get the amps", play: "Play", stop: "Stop",
+  learn: "1. Learn the riff", learnp: "This is the guitar on its own, taken from the song. Work out the part so you can play it back.",
+  playref: "Play tone {t}", stopref: "Stop",
+  record: "2. Record it dry", recordp: "Plug straight into your audio interface, with no amp or effects, and play the same riff. Drop the recording here.",
+  pickdi: "Choose recording", changedi: "Change recording", go: "Match tone {t}",
+  rig: "Your rig for tone {t}", zip: "Download preset", input: "Input", original: "The song", yours: "Your guitar",
+  abhint: "Switch while it plays. Your guitar is the recording you dropped, played through this rig.",
+  idle: "Your amp goes here", idlep: "ToneHeist picks the amp and sets every knob to match the song.",
+  use: "Play it live", use1: "In the NAM plugin, load <code>amp.nam</code> and set Input to <code>{g} dB</code>.",
+  use2: "Load <code>cab_eq.wav</code> in the plugin's IR slot and turn its own EQ off.",
+  use3: "After NAM, add any convolution reverb with <code>delay_reverb.wav</code> at 100% wet.",
+  foot: "Expect the same family of tone, not an exact copy. The amp named here is the closest match in your collection, not necessarily the one on the record. Only use music you have the right to use.",
+  meta: "{c} amps, {i} cabinets, {d}", gpu: "using the graphics card", cpu: "no graphics card, matching will be slow",
+  close1: "Close match", close2: "Similar character", close3: "Rough match. Try a cleaner section, or a DI closer to the riff",
+  cab: "with cabinet {c}", nocab: "no extra cabinet", off: "off", uploading: "Reading the file",
+  start: "Getting ready", fetch: "Fetching the song", separate: "Taking the guitar out of the mix", tones: "Listening for tones",
+  rank: "Trying every amp", tune: "Turning the knobs", export: "Packing the preset", captures: "Getting the amps",
+  badtime: "Write times like 1:30 or 90.", lost: "ToneHeist has stopped. Start it again and reload this page.",
+  k: {highpass_hz: "Low cut", low_shelf_db: "Bass", mid_hz: "Mid freq", mid_db: "Mid", high_shelf_db: "Treble", lowpass_hz: "High cut",
+      delay_ms: "Time", delay_feedback: "Repeats", delay_mix: "Mix", reverb_size: "Size", reverb_damping: "Damping", reverb_mix: "Mix"},
+},
+ko: {
+  other: "English", title: "들은 그 톤,<br>내 기타로 연주하세요.", url: "유튜브 링크를 붙여넣거나 음악 파일을 끌어다 놓으세요",
+  pick: "파일 선택", find: "톤 찾기", from: "시작", to: "끝", only: "기타만 있는 파일이에요",
+  split: "톤 나누기", more: "잘게", normal: "보통", fewer: "크게", close: "닫기", cancel: "취소",
+  noffmpeg: "ffmpeg가 없습니다. 설치한 뒤 ToneHeist를 다시 실행하세요.",
+  nocaptures: "톤을 고르려면 앰프 모음이 필요합니다. 무료 커뮤니티 캡처 약 260개(45MB, GPLv3)를 받거나, 가지고 있는 .nam 파일을 {captures} 폴더에 넣으세요.",
+  getcaptures: "앰프 받기", play: "재생", stop: "정지",
+  learn: "1. 리프 익히기", learnp: "곡에서 기타 소리만 뽑아냈습니다. 듣고 똑같이 칠 수 있게 익히세요.",
+  playref: "톤 {t} 듣기", stopref: "정지",
+  record: "2. 드라이로 녹음하기", recordp: "앰프나 이펙트 없이 기타를 오디오 인터페이스에 바로 꽂고 같은 리프를 녹음하세요. 녹음한 파일을 여기에 놓으세요.",
+  pickdi: "녹음 파일 선택", changedi: "다른 녹음 선택", go: "톤 {t} 맞추기",
+  rig: "톤 {t}의 장비 세팅", zip: "프리셋 다운로드", input: "입력", original: "원곡", yours: "내 기타",
+  abhint: "재생 중에 바꿔 가며 비교하세요. '내 기타'는 넣어 준 녹음을 이 세팅에 통과시킨 소리입니다.",
+  idle: "여기에 앰프가 들어갑니다", idlep: "곡에 맞는 앰프를 고르고 노브까지 전부 맞춰 드립니다.",
+  use: "실시간으로 연주하기", use1: "NAM 플러그인에서 <code>amp.nam</code>을 불러오고 Input을 <code>{g} dB</code>로 맞추세요.",
+  use2: "플러그인의 IR 칸에 <code>cab_eq.wav</code>를 불러오고 플러그인 자체 EQ는 끄세요.",
+  use3: "NAM 뒤에 컨볼루션 리버브를 추가해 <code>delay_reverb.wav</code>를 불러오고 Wet을 100%로 두세요.",
+  foot: "똑같은 소리가 아니라 같은 계열의 톤을 찾아 줍니다. 표시된 앰프는 가진 모음 중 가장 비슷한 것이며, 실제 녹음에 쓰인 앰프와 다를 수 있습니다. 사용할 권리가 있는 음악만 넣으세요.",
+  meta: "앰프 {c}개, 캐비닛 {i}개, {d}", gpu: "그래픽카드 사용 중", cpu: "그래픽카드가 없어 느릴 수 있음",
+  close1: "아주 비슷함", close2: "비슷한 계열", close3: "차이가 큼. 더 깨끗한 구간이나 원곡에 더 가까운 연주로 다시 해보세요",
+  cab: "캐비닛 {c}", nocab: "추가 캐비닛 없음", off: "꺼짐", uploading: "파일 읽는 중",
+  start: "준비하는 중", fetch: "곡 가져오는 중", separate: "곡에서 기타 분리하는 중", tones: "톤 구분하는 중",
+  rank: "앰프를 하나씩 들어보는 중", tune: "노브 맞추는 중", export: "프리셋 만드는 중", captures: "앰프 받는 중",
+  badtime: "시간은 1:30이나 90처럼 써 주세요.", lost: "ToneHeist가 꺼졌습니다. 다시 실행한 뒤 이 페이지를 새로고침하세요.",
+  k: {highpass_hz: "저음 컷", low_shelf_db: "베이스", mid_hz: "미드 대역", mid_db: "미드", high_shelf_db: "트레블", lowpass_hz: "고음 컷",
+      delay_ms: "시간", delay_feedback: "반복", delay_mix: "섞기", reverb_size: "크기", reverb_damping: "감쇠", reverb_mix: "섞기"},
+}};
+// name: [low, high, log scale], as in match.py
+const RANGE = {highpass_hz: [20, 300, 1], low_shelf_db: [-12, 12], mid_hz: [300, 4000, 1], mid_db: [-12, 12], high_shelf_db: [-12, 12],
+  lowpass_hz: [2000, 18000, 1], delay_ms: [60, 800, 1], delay_feedback: [0, .7], delay_mix: [0, .5], reverb_size: [0, 1], reverb_damping: [0, 1], reverb_mix: [0, .5]};
+const FINISH = ["--red", "--blue", "--butter", "--pink", "--violet", "--olive"];
+
+const $ = q => document.querySelector(q);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+let lang = localStorage.lang || (navigator.language.startsWith("ko") ? "ko" : "en");
+let state = null, tone = null, dis = {}, uploading = false, localError = null, seen = "", seenRig = "", seenIdle = "";
+const t = (key, vars = {}) => TEXT[lang][key].replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "");
+const finish = name => `var(${FINISH[(name.charCodeAt(0) - 65) % FINISH.length]})`;
+const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+async function post(path, body, raw) {
+  const r = await fetch(path, {method: "POST", headers: {"X-ToneHeist": "1"}, body: raw ? body : JSON.stringify(body || {})});
+  const data = await r.json();
+  if (!r.ok) throw Error(data.error);
+  return data;
+}
+async function attempt(work) {
+  localError = null;
+  try { await work(); } catch (e) { localError = e.message; }
+  await poll();
+}
+async function upload(file) {
+  uploading = true; render();
+  try { return (await post("/api/upload?name=" + encodeURIComponent(file.name), file, true)).path; }
+  finally { uploading = false; }
+}
+function seconds(text) {
+  text = text.trim();
+  if (!text) return null;
+  if (!/^(\d+:)?(\d+:)?\d+(\.\d+)?$/.test(text)) throw Error(t("badtime"));
+  return text.split(":").reduce((sum, part) => sum * 60 + Number(part), 0);
+}
+const analyze = source => attempt(async () => {
+  const body = {start: seconds($("#start").value), end: seconds($("#end").value), isolate: !$("#only").checked, threshold: Number($("#threshold").value)};
+  body.source = source instanceof File ? await upload(source) : source;
+  player.stop(); tone = null; dis = {};
+  await post("/api/analyze", body);
+});
+
+// One loop, two buffers: switching between song and guitar keeps the beat going.
+const player = {
+  ctx: null, nodes: null, key: null, cache: {},
+  async buffer(url) {
+    return this.cache[url] ??= await fetch(url).then(r => r.arrayBuffer()).then(b => this.ctx.decodeAudioData(b));
+  },
+  async toggle(key, urls, side = 0) {
+    if (this.key === key) return this.stop();
+    this.stop();
+    this.ctx ??= new AudioContext(); this.ctx.resume();
+    this.key = key; render();
+    const buffers = await Promise.all(urls.map(u => this.buffer(u)));
+    if (this.key !== key) return;
+    this.nodes = buffers.map((buffer, i) => {
+      const source = new AudioBufferSourceNode(this.ctx, {buffer, loop: true});
+      const gain = new GainNode(this.ctx, {gain: i === side ? 1 : 0});
+      source.connect(gain).connect(this.ctx.destination); source.start();
+      return {source, gain};
+    });
+  },
+  choose(side) { this.nodes?.forEach((n, i) => n.gain.gain.setTargetAtTime(i === side ? 1 : 0, this.ctx.currentTime, .01)); },
+  stop() { this.nodes?.forEach(n => n.source.stop()); this.nodes = this.key = null; if (state) render(); },
+};
+let side = 1;
+
+function knob(label, value, position) {
+  const e = el("div", {className: "knob"});
+  e.innerHTML = `<svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="#161a18"/><g><circle cx="26" cy="26" r="16" fill="#f3f0e4"/><path d="M26 22V4" stroke="#f3f0e4" stroke-width="4" stroke-linecap="round"/></g></svg>`;
+  e.style.setProperty("--turn", "-135deg");
+  e.append(el("b", {textContent: value}), label);
+  requestAnimationFrame(() => requestAnimationFrame(() => e.style.setProperty("--turn", (Math.min(1, Math.max(0, position)) * 270 - 135) + "deg")));
+  return e;
+}
+function effect(name, v) {
+  const [lo, hi, log] = RANGE[name];
+  const value = name.endsWith("_hz") ? (v >= 1000 ? (v / 1000).toFixed(1) + " kHz" : Math.round(v) + " Hz")
+    : name.endsWith("_db") ? (v > 0 ? "+" : "") + v.toFixed(1) + " dB" : name.endsWith("_ms") ? Math.round(v) + " ms" : Math.round(v * 100) + "%";
+  return knob(TEXT[lang].k[name], value, log ? Math.log(v / lo) / Math.log(hi / lo) : (v - lo) / (hi - lo));
+}
+function pedal(title, colour, names, fx, on) {
+  const p = el("div", {className: "pedal" + (on ? " on" : "")}, el("div", {className: "led"}),
+    el("div", {className: "knobs" + (names.length > 3 ? " six" : "")}, ...names.map(n => effect(n, fx[n]))), el("h3", {textContent: title}), el("div", {className: "stomp"}));
+  p.style.setProperty("--c", colour);
+  return p;
+}
+
+function drawSong(song) {
+  const names = Object.keys(song.tones), wave = $(".wave"), n = song.peaks.length;
+  const colour = i => { const at = i / n * song.seconds; const hit = names.find(k => song.tones[k].some(([a, b]) => at >= a && at < b)); return hit ? finish(hit) : "#59665f"; };
+  wave.innerHTML = `<svg viewBox="0 0 ${n} 100" preserveAspectRatio="none" aria-hidden="true">` +
+    song.peaks.map((p, i) => `<rect x="${i}" y="${54 - p * 38}" width=".7" height="${Math.max(1, p * 76)}" style="fill:${colour(i)}"/>`).join("") + "</svg>";
+  for (const name of names) for (const [a, b] of song.tones[name]) {
+    const s = el("button", {onclick: () => pick(name)}, el("b", {textContent: name}));
+    s.dataset.tone = name;
+    s.setAttribute("aria-label", `${name} ${clock(a + song.start)}–${clock(b + song.start)}`);
+    s.style.cssText = `left:${a / song.seconds * 100}%;width:${(b - a) / song.seconds * 100}%;--c:${finish(name)}`;
+    wave.append(s);
+  }
+  $(".switches").replaceChildren(...names.map(name => {
+    const total = song.tones[name].reduce((s, [a, b]) => s + b - a, 0);
+    const b = el("button", {onclick: () => pick(name)}, el("b", {textContent: name}), el("small", {textContent: clock(total)}));
+    b.dataset.tone = name; b.style.setProperty("--c", finish(name));
+    return b;
+  }));
+  $(".songhead h2").textContent = song.name;
+  $(".songhead .meta").textContent = `${clock(song.start)}–${clock(song.start + song.seconds)}`;
+}
+function pedals(fx, on) {
+  return [
+    pedal("Shape", "var(--butter)", ["highpass_hz", "low_shelf_db", "mid_hz", "mid_db", "high_shelf_db", "lowpass_hz"], fx, on),
+    pedal("Echo", "var(--blue)", ["delay_ms", "delay_feedback", "delay_mix"], fx, on && fx.delay_mix > .02),
+    pedal("Room", "var(--pink)", ["reverb_size", "reverb_damping", "reverb_mix"], fx, on && fx.reverb_mix > .02)];
+}
+function drawIdle() {
+  const middle = Object.fromEntries(Object.entries(RANGE).map(([k, [lo, hi, log]]) => [k, log ? Math.sqrt(lo * hi) : (lo + hi) / 2]));
+  $("#idle .board").replaceChildren(...pedals(middle, false));
+  $("#idle .input").replaceChildren(knob(t("input"), "0", .5));
+}
+function drawRig(preset) {
+  const fx = preset.effects, d = preset.distance;
+  $("#rig .name b").textContent = preset.capture.replace(/\.nam$/, "");
+  $("#rig .name span").textContent = `${t(d < .1 ? "close1" : d < .25 ? "close2" : "close3")} (${d.toFixed(2)}), ${preset.cab ? t("cab", {c: preset.cab}) : t("nocab")}`;
+  const g = (preset.input_gain_db > 0 ? "+" : "") + preset.input_gain_db;
+  $("#input").replaceChildren(knob(t("input"), g + " dB", (preset.input_gain_db + 20) / 40));
+  $("#rig .board").replaceChildren(...pedals(fx, true));
+  $("[data-t=use1]").innerHTML = t("use1", {g});
+  $("#zip").href = `/preset/${tone}.zip`;
+}
+function pick(name) { if (tone !== name) { player.stop(); tone = name; render(); } }
+
+function render() {
+  const {song, job} = state, busy = !!job || uploading;
+  if (song && !(tone in song.tones)) tone = Object.keys(song.tones)[0];
+  const vars = {t: tone, captures: state.home + "/captures", g: ""};
+  document.documentElement.lang = lang;
+  for (const e of document.querySelectorAll("[data-t]")) if (e.dataset.t !== "use1") {
+    const text = t(e.dataset.t, vars);
+    if (e.dataset.text !== text) { e.innerHTML = text.replace(/&/g, "&amp;"); e.dataset.text = text; }
+  }
+  $("#url").placeholder = t("url"); $("#url").setAttribute("aria-label", t("url")); $("#lang").textContent = t("other");
+  $("#meta").textContent = state.device ? t("meta", {c: state.captures, i: state.irs, d: t(state.device === "cpu" ? "cpu" : "gpu")}) : "";
+  $("#noffmpeg").hidden = state.ffmpeg;
+  $("#nocaptures").hidden = state.captures > 0 || job?.kind === "captures";
+  const error = localError || state.error;
+  $("#error").hidden = !error; $("#error p").textContent = error || "";
+  $("#progress").hidden = !busy;
+  if (busy) {
+    const stage = job ? job.stage : "uploading", done = job?.done || 0;
+    $("#progress strong").textContent = t(stage) + (done ? ` ${Math.round(done * 100)}%` : "");
+    $("#progress").classList.toggle("busy", !done); $("#progress .bar i").style.width = done ? done * 100 + "%" : "";
+    $("#cancel").hidden = !job;
+  }
+  for (const b of document.querySelectorAll(".source button, #getcaptures, #go, #pickdi")) b.disabled = busy;
+  $("#song").hidden = !song; $("#idle").hidden = !!song;
+  if (!song && seenIdle !== lang) { drawIdle(); seenIdle = lang; }
+  if (!song) { seen = ""; return; }
+  const id = song.name + song.seconds + song.start + JSON.stringify(song.tones);
+  if (id !== seen) { drawSong(song); seen = id; seenRig = ""; player.cache = {}; }
+  for (const b of document.querySelectorAll("[data-tone]")) b.setAttribute("aria-pressed", b.dataset.tone === tone);
+  $("#playref").textContent = player.key === "ref" ? t("stopref") : t("playref", vars);
+  $(".chosen").hidden = $("#go").hidden = !dis[tone]; $(".chosen").textContent = dis[tone]?.name || "";
+  $("#pickdi").textContent = t(dis[tone] ? "changedi" : "pickdi"); $("#pickdi").classList.toggle("quiet", !!dis[tone]);
+  const preset = song.presets[tone];
+  $("#rig").hidden = !preset;
+  const rigId = preset ? lang + tone + JSON.stringify(preset) : "";
+  if (preset && rigId !== seenRig) { drawRig(preset); delete player.cache[`/audio/${tone}/preview`]; }
+  seenRig = rigId;
+  $("#playab").textContent = t(player.key === "ab" ? "stop" : "play");
+  $("#abref").setAttribute("aria-pressed", side === 0); $("#abyou").setAttribute("aria-pressed", side === 1);
+}
+async function poll() {
+  try { state = await fetch("/api/state").then(r => r.json()); if (localError === t("lost")) localError = null; }
+  catch { if (!state) return; localError = t("lost"); state = {...state, job: null}; }
+  render();
+}
+
+$("#lang").onclick = () => { lang = localStorage.lang = lang === "ko" ? "en" : "ko"; seenRig = ""; render(); };
+$("#source").onsubmit = e => { e.preventDefault(); analyze($("#url").value); };
+$("#pick").onclick = () => $("#file").click();
+$("#file").onchange = e => { if (e.target.files[0]) analyze(e.target.files[0]); e.target.value = ""; };
+$("#pickdi").onclick = () => $("#di").click();
+$("#di").onchange = e => { if (e.target.files[0]) { dis[tone] = e.target.files[0]; render(); } e.target.value = ""; };
+$("#go").onclick = () => { const name = tone; player.stop(); attempt(async () => post("/api/match", {tone: name, di: await upload(dis[name])})); };
+$("#getcaptures").onclick = () => attempt(() => post("/api/captures"));
+$("#cancel").onclick = () => attempt(() => post("/api/cancel"));
+$("#dismiss").onclick = () => attempt(() => post("/api/dismiss"));
+$("#playref").onclick = () => player.toggle("ref", [`/audio/${tone}/reference`]);
+$("#playab").onclick = () => player.toggle("ab", [`/audio/${tone}/reference`, `/audio/${tone}/preview`], side);
+$("#abref").onclick = () => { side = 0; player.choose(0); render(); };
+$("#abyou").onclick = () => { side = 1; player.choose(1); render(); };
+addEventListener("dragover", e => { e.preventDefault(); const zone = e.target.closest?.("#dizone"); document.body.classList.toggle("dragging", !zone); $("#dizone").classList.toggle("over", !!zone); });
+const undrag = () => { document.body.classList.remove("dragging"); $("#dizone").classList.remove("over"); };
+addEventListener("dragleave", e => { if (!e.relatedTarget) undrag(); });
+addEventListener("drop", e => {
+  e.preventDefault(); undrag();
+  const file = e.dataTransfer.files[0];
+  if (!file || state?.job || uploading) return;
+  if (e.target.closest?.("#dizone")) { dis[tone] = file; render(); } else analyze(file);
+});
+poll(); setInterval(() => { if (!uploading) poll(); }, 700);
+</script>
+</body>
+</html>

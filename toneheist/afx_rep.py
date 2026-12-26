@@ -68,7 +68,7 @@ class AFxRep(nn.Module):
         """(clips, samples) -> unit-norm embeddings, level-free spectra. Both level-invariant."""
         embeddings, spectra = [], []
         for i in range(0, len(clips), batch):
-            x = torch.as_tensor(np.asarray(clips[i:i + batch]), dtype=torch.float32,
+            x = torch.as_tensor(np.array(clips[i:i + batch]), dtype=torch.float32,
                                 device=self.fc_mid.weight.device)
             x = x / x.abs().amax(1, keepdim=True).clamp(min=1e-8)
             e, m = self(x)

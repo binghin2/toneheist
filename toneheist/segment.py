@@ -7,7 +7,7 @@ from .audio import SR
 WIN, HOP = 3 * SR, SR
 
 
-def segment(guitar, model, threshold=0.15, min_seconds=4):
+def segment(guitar, model, threshold=0.2, min_seconds=4):
     """Return tones in order of appearance, each a list of (start_s, end_s) spans."""
     if len(guitar) < WIN:
         return [[(0.0, len(guitar) / SR)]]

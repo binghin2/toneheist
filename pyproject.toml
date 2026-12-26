@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,6 +7,8 @@ name = "toneheist"
 version = "0.2.0"
 description = "Estimate the amp + effect chain behind a guitar tone in a YouTube video"
 readme = "README.md"
+license = "MIT AND Apache-2.0"
+license-files = ["LICENSE", "licenses/*"]
 requires-python = ">=3.11"
 dependencies = [
     "cma",
@@ -26,6 +28,10 @@ test = ["pytest"]
 
 [project.scripts]
 toneheist = "toneheist.cli:main"
+toneheist-app = "toneheist.app:main"
 
 [tool.setuptools]
 packages = ["toneheist"]
+
+[tool.setuptools.package-data]
+toneheist = ["app.html"]

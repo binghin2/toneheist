@@ -7,7 +7,24 @@ ToneHeist listens to the video, estimates the amp + effect chain behind each ton
 
 > **Status: the offline pipeline runs end to end**, from URL to exported presets. It has been checked with real guitar DI through simulated rigs, but not yet against a real song with a matching DI, and the exported presets have not been played live in a DAW yet.
 
-## Quick start
+![The ToneHeist app showing a matched amp and pedals](docs/screenshot.png)
+
+## The app
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [ffmpeg](https://ffmpeg.org/download.html), then:
+
+```bash
+uv tool install --managed-python --python 3.12 --torch-backend=auto "toneheist[youtube] @ git+https://github.com/binghin2/toneheist"
+toneheist-app
+```
+
+Your browser opens. Paste a link or drop in a song, pick a tone, drop in your dry recording of the same riff, and download the preset. The first run offers to fetch about 260 community amp captures. Everything runs on your own computer, and files are kept in `~/ToneHeist`. The page is in English and Korean.
+
+The install is several GB (PyTorch), plus 1.2 GB of model weights on first use. An NVIDIA GPU is strongly recommended. So far it has only been run on Linux (WSL2); Windows and macOS are untested.
+
+<sub>Screenshot audio: DI recordings from the [Five guitar dataset](https://zenodo.org/records/4988354) (CC BY 4.0), played through a simulated rig.</sub>
+
+## Command line
 
 Needs Python ≥ 3.11 with tkinter (NAM imports it), `ffmpeg`, and, for YouTube URLs, Node or Deno. A CUDA GPU is strongly recommended.
 
@@ -25,7 +42,7 @@ toneheist "https://www.youtube.com/watch?v=..." --start 30 --end 90
 toneheist "https://www.youtube.com/watch?v=..." --start 30 --end 90 --di A=riff_a.wav --di B=riff_b.wav
 ```
 
-`--di riff.wav` without a letter is used for every tone. Local files work in place of a URL, and `--no-separate` skips Demucs for guitar-only sources. If a song is split into too many tones, raise `--threshold` (default 0.15).
+`--di riff.wav` without a letter is used for every tone. Local files work in place of a URL, and `--no-separate` skips Demucs for guitar-only sources. If a song is split into too many tones, raise `--threshold` (default 0.2).
 
 **Cabinets matter.** Many captures are amp heads or pedals with no speaker. Pass `--irs folder/` with some cabinet IRs and each capture is tried with and without each cab.
 
@@ -169,4 +186,4 @@ python scripts/exp00_capture_retrieval.py --help
 
 ## License
 
-TBD
+[MIT](LICENSE). `toneheist/afx_rep.py` contains code from [st-ito](https://github.com/csteinmetz1/st-ito) under Apache-2.0 ([license text](licenses/st-ito-Apache-2.0.txt)). Amp captures are separate works with their own licenses.

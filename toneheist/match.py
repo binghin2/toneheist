@@ -103,7 +103,7 @@ def cabinet(x, ir):
     return x if ir is None else fftconvolve(x, ir)[:len(x)].astype(np.float32)
 
 
-def rank(di, target, captures, irs, model, device, keep):
+def rank(di, target, captures, irs, model, device, keep, report):
     """Every capture x cab at unity gain, then a drive sweep of the best. Lowest distance first."""
     def score(path, gains, cabs):
         net = load_capture(path, device)
@@ -121,8 +121,7 @@ def rank(di, target, captures, irs, model, device, keep):
     found = []
     for i, path in enumerate(captures, 1):
         found += score(path, [0], list(irs))
-        if i % 50 == 0 or i == len(captures):
-            print(f"  ranked {i}/{len(captures)} captures")
+        report("rank", i / len(captures))
     if not found:
         raise SystemExit("None of the captures could be loaded.")
 
@@ -138,7 +137,7 @@ def rank(di, target, captures, irs, model, device, keep):
     return best_per_capture(top)[:keep]
 
 
-def optimize(dry, target, model, iters, popsize=32, seed=1):
+def optimize(dry, target, model, iters, report, popsize=32, seed=1):
     """CMA-ES over PARAMS, minimising the distance to the reference."""
     with ThreadPoolExecutor(8) as pool:  # pedalboard releases the GIL
         def evaluate(ws):
@@ -150,20 +149,23 @@ def optimize(dry, target, model, iters, popsize=32, seed=1):
         es = cma.CMAEvolutionStrategy(
             starts[int(np.argmin(evaluate(starts)))], 0.2,
             {"bounds": [0, 1], "popsize": popsize, "seed": seed, "verbose": -9})
-        for _ in range(iters):
+        for i in range(iters):
             ws = es.ask()
             es.tell(ws, evaluate(ws))
+            report((i + 1) / iters)
     return decode(es.result.xbest), float(es.result.fbest)
 
 
-def steal(di, reference, captures, irs, model, device, keep=3, iters=40):
+def steal(di, reference, captures, irs, model, device, keep=3, iters=40, report=lambda *_: None):
     """Best preset for one tone: {distance, capture, input_gain_db, cab, effects}."""
     di = fit(di, CLIP)
     target = model.describe([fit(reference, CLIP)])
     results = []
-    for r in rank(di, target, captures, irs, model, device, keep):
+    ranked = rank(di, target, captures, irs, model, device, keep, report)
+    for i, r in enumerate(ranked):
         dry = cabinet(amp(load_capture(r["capture"], device), di, r["input_gain_db"]), irs[r["cab"]])
-        p, d = optimize(dry, target, model, iters)
+        p, d = optimize(dry, target, model, iters,
+                        lambda done, i=i: report("tune", (i + done) / len(ranked)))
         print(f"  {d:.4f} (amp alone {r['distance']:.4f})  {r['capture'].stem}")
         results.append({**r, "distance": d, "amp_only_distance": r["distance"], "effects": p})
     return min(results, key=lambda r: r["distance"])

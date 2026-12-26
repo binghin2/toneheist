@@ -16,7 +16,7 @@ def parse_args(argv=None):
     ap.add_argument("--start", type=float, default=0, help="only use the source from this second")
     ap.add_argument("--end", type=float, help="only use the source up to this second")
     ap.add_argument("--no-separate", action="store_true", help="the source is already guitar only")
-    ap.add_argument("--threshold", type=float, default=0.15,
+    ap.add_argument("--threshold", type=float, default=0.2,
                     help="tone-splitting distance; raise it for fewer tones (default: %(default)s)")
     ap.add_argument("--keep", type=int, default=3, help="captures to fine-tune (default: %(default)s)")
     ap.add_argument("--iters", type=int, default=40, help="optimizer steps (default: %(default)s)")
@@ -41,64 +41,55 @@ def parse_args(argv=None):
     return args
 
 
+STAGES = {"fetch": "Fetching audio", "separate": "Separating the guitar", "tones": "Finding tones",
+          "rank": "Ranking captures", "tune": "Tuning effects", "export": "Writing the preset"}
+
+
 def main(argv=None):
     args = parse_args(argv)  # before the slow imports, so mistakes surface at once
 
-    import numpy as np
     import torch
 
     from .afx_rep import AFxRep
-    from .audio import SR, fetch, load, save, separate
-    from .match import CAB_TAPS, export, steal
-    from .segment import segment
+    from .pipeline import analyze, load_di, load_irs, match, reference
+
+    shown = {}
+
+    def report(stage, done):
+        quarter = int(done * 4)  # a line per stage and per 25 %
+        if shown.get("last") != (stage, quarter):
+            shown["last"] = (stage, quarter)
+            print(f"{STAGES[stage]} {done:.0%}" if quarter else STAGES[stage], flush=True)
 
     device = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
-    dis = {tone: load(path) for tone, path in args.dis.items()}
-    for tone, di in dis.items():
-        if np.abs(di).max() < 0.01:
-            raise SystemExit(f"{args.dis[tone]} is nearly silent (peak below -40 dBFS)")
+    dis = {tone: load_di(path) for tone, path in args.dis.items()}
+    irs = load_irs(args.irs)
+    model = []
 
-    print("Fetching audio")
-    source, folder = fetch(args.source, args.out)
-    if args.no_separate:
-        guitar = load(source)
-    else:
-        stem = folder / "guitar.wav"
-        if source.is_file() and not (stem.is_file() and stem.stat().st_mtime > source.stat().st_mtime):
-            print("Separating the guitar")
-            save(stem, separate(source, device))
-        guitar = load(stem if stem.is_file() else source)
-    guitar = guitar[int(args.start * SR):None if args.end is None else int(args.end * SR)]
-    if len(guitar) < SR:
-        raise SystemExit("Less than a second of audio in the selected range.")
+    def get_model():
+        if not model:
+            model.append(AFxRep.pretrained(device))
+        return model[0]
 
-    print("Finding tones")
-    model = AFxRep.pretrained(device)
-    irs = {None: None}  # None: no extra cabinet, for captures that already include one
-    if args.irs:
-        irs |= {str(p.relative_to(args.irs)): load(p)[:CAB_TAPS] for p in sorted(args.irs.rglob("*.wav"))}
-    references = {}
-    for tone, spans in zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ", segment(guitar, model, args.threshold)):
-        a, b = max(spans, key=lambda s: s[1] - s[0])
-        references[tone] = guitar[int(a * SR):int(b * SR)]
-        save(folder / f"tone_{tone}.wav", references[tone])
+    folder, guitar, tones = analyze(args.source, args.out, get_model, device, report, args.start,
+                                    args.end, not args.no_separate, args.threshold)
+    for tone, spans in tones.items():
         print(f"  {tone}: " + ", ".join(f"{a + args.start:.0f}-{b + args.start:.0f}s" for a, b in spans))
-    unknown = dis.keys() - references.keys() - {None}
+    unknown = dis.keys() - tones.keys() - {None}
     if unknown:
         raise SystemExit(f"No such tone: {', '.join(sorted(unknown))}")
-
     if not dis:
         print(f"\nRecord the riff from each {folder}/tone_*.wav dry, then rerun with --di A=riff.wav ...")
         return
-    for tone, reference in references.items():
+    for tone, spans in tones.items():
         di = dis.get(tone, dis.get(None))
         if di is None:
             continue
         print(f"\nTone {tone}")
-        preset = steal(di, reference, args.nams, irs, model, device, args.keep, args.iters)
-        export(folder / "presets" / tone, preset, di, reference, irs, device)
-        print(f"  -> {folder / 'presets' / tone}: {preset['capture'].stem}, "
-              f"input {preset['input_gain_db']:+d} dB, cab {preset['cab'] or 'none'}")
+        target, preset = match(folder, tone, reference(guitar, spans), di, args.nams, irs,
+                               get_model(), device, report, args.keep, args.iters)
+        print(f"  -> {target}: {preset['capture']}, input {preset['input_gain_db']:+d} dB, "
+              f"cab {preset['cab'] or 'none'}, distance {preset['distance']:.3f}")
 
 
 if __name__ == "__main__":

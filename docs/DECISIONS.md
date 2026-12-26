@@ -51,3 +51,9 @@ Distance = AFx-Rep cosine distance + 0.01 x RMS log-mel error in dB. In 6 synthe
 
 ## D13. The pipeline was built before Experiment 0 had run on real DI (2026-12-26)
 This departs from D2. Experiment 0 has since given a borderline Go on public real-guitar DI, so the design stands.
+
+## D14. Tone-splitting threshold 0.2, tuned on real DI (2026-12-26)
+0.15 came from synthesized strings and over-split a quiet clean part. On 24 test songs built from real DI (Five guitar dataset, random heads and effects, 1-3 tones), 0.2 with 3 s windows found the right number of tones in 88% and labelled 92% of the time correctly (0.15: 79% and 90%). Songs with three tones are the weak spot (62%). The value was chosen on the same songs it is reported on, so expect somewhat less elsewhere.
+
+## D15. The app is a local web page, not a hosted service (2026-12-26)
+`toneheist-app` serves one HTML page from Python's standard library on 127.0.0.1. Hosting it would need GPUs and would make us the party downloading from YouTube. A bundled installer would be several GB because of PyTorch. The downloadable preset zip leaves out `reference.wav`, which is someone else's recording.

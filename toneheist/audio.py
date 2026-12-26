@@ -55,13 +55,14 @@ def fetch(source, out):
     return path, path.parent
 
 
-def separate(path, device):
+def separate(path, device, report):
     """Mono guitar stem of a mixed track, at SR."""
     import torch
     from demucs.api import Separator
     from scipy.signal import resample_poly
 
-    sep = Separator("htdemucs_6s", device=device, progress=True)
+    sep = Separator("htdemucs_6s", device=device, callback=lambda d: report(
+        "separate", d["segment_offset"] / d["audio_length"]))
     mix = torch.from_numpy(load(path, sep.samplerate, sep.audio_channels))
     guitar = sep.separate_tensor(mix, sep.samplerate)[1]["guitar"]
     if guitar.std() < 0.01 * mix.std():
